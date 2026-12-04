@@ -18,7 +18,10 @@ import { Get, Delete, toastsuccessmsg, toasterrormsg } from "@/ApiHelper";
 import { exportToExcel, exportToPdf } from "../shared/export";
 import { MasterTable } from "../shared/MasterTable";
 import { MasterToolbar } from "../shared/MasterToolbar";
-import { employeeTypeOptions, employeeStatusOptions } from "../employeeRegister/form/constants";
+import {
+  employeeTypeOptions,
+  employeeStatusOptions,
+} from "../employeeRegister/form/constants";
 import { createColumns, exportColumns } from "./columns";
 import { mapApiEmployeeEntryToEmployeeEntry, EmployeeEntry } from "./data";
 
@@ -42,64 +45,47 @@ export default function EmployeeListPage() {
   const [filterStatus, setFilterStatus] = useState("");
 
   // ---- API se list fetch karo ----
- const fetchList = async () => {
-  setLoading(true);
+  const fetchList = async () => {
+    setLoading(true);
 
-  try {
-    const financialYearId =
-      localStorage.getItem("financialYearId");
+    try {
+      const financialYearId = localStorage.getItem("financialYearId");
 
-   
-
-    const response = await Get(
-      "hr/employee/registered-list",
-      financialYearId
-        ? {
-            financialYearId: Number(financialYearId),
-          }
-        : {},
-      false,
-    );
-
-   
-
-    if (
-      response?.data?.success ||
-      response?.data?.status === 200
-    ) {
-      const apiData =
-        response?.data?.data || [];
-
-    
-
-      const mappedData = apiData.map(
-        mapApiEmployeeEntryToEmployeeEntry
+      const response = await Get(
+        "hr/employee-register/registered-list",
+        financialYearId
+          ? {
+              financialYearId: Number(financialYearId),
+            }
+          : {},
+        false,
       );
 
-      setData(mappedData);
-    } else {
+      if (response?.data?.success || response?.data?.status === 200) {
+        const apiData = response?.data?.data || [];
+
+        const mappedData = apiData.map(mapApiEmployeeEntryToEmployeeEntry);
+
+        setData(mappedData);
+      } else {
+        setData([]);
+
+        toasterrormsg(
+          response?.data?.message || "Failed to fetch registered employees.",
+        );
+      }
+    } catch (error) {
+      console.error("Registered employee list error:", error);
+
       setData([]);
 
       toasterrormsg(
-        response?.data?.message ||
-          "Failed to fetch registered employees."
+        "Something went wrong while fetching registered employees.",
       );
+    } finally {
+      setLoading(false);
     }
-  } catch (error) {
-    console.error(
-      "Registered employee list error:",
-      error
-    );
-
-    setData([]);
-
-    toasterrormsg(
-      "Something went wrong while fetching registered employees."
-    );
-  } finally {
-    setLoading(false);
-  }
-};
+  };
   useEffect(() => {
     fetchList();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -113,8 +99,10 @@ export default function EmployeeListPage() {
   const filteredData = useMemo(() => {
     return data.filter((item) => {
       const fullName = `${item.firstName} ${item.lastName}`.toLowerCase();
-      if (filterName && !fullName.includes(filterName.toLowerCase())) return false;
-      if (filterEmployeeType && item.employeeType !== filterEmployeeType) return false;
+      if (filterName && !fullName.includes(filterName.toLowerCase()))
+        return false;
+      if (filterEmployeeType && item.employeeType !== filterEmployeeType)
+        return false;
       if (filterStatus && item.employeeStatus !== filterStatus) return false;
       return true;
     });
@@ -130,12 +118,14 @@ export default function EmployeeListPage() {
   const handleDeleteOne = async (row: EmployeeEntry) => {
     try {
       const response = await Delete(
-        "hr/employee/delete",
-        { employeeEntryId: Number(row.id) },
+        "hr/employee-register/delete",
+        { employeeId: Number(row.id) },
         false,
       );
       if (response.data?.success) {
-        toastsuccessmsg(response.data?.message || "Employee deleted successfully.");
+        toastsuccessmsg(
+          response.data?.message || "Employee deleted successfully.",
+        );
         setData((prev) => prev.filter((item) => item.id !== row.id));
       } else {
         toasterrormsg(response.data?.message || "Failed to delete employee.");
@@ -149,7 +139,11 @@ export default function EmployeeListPage() {
     try {
       await Promise.all(
         rows.map((r) =>
-          Delete("hr/employee/delete", { employeeEntryId: Number(r.original.id) }, false),
+          Delete(
+            "hr/employee-register/delete",
+            { employeeId: Number(r.original.id) },
+            false,
+          ),
         ),
       );
       const ids = new Set(rows.map((r) => r.original.id));
@@ -167,11 +161,12 @@ export default function EmployeeListPage() {
     state: { globalFilter, sorting, rowSelection },
     enableRowSelection: true,
     getRowId: (row) => row.id,
-   meta: {
-  openEditDrawer: (row) => navigate(`/employee/employeeRegister/edit/${row.id}`),
-  deleteRow: (row) => handleDeleteOne(row.original),
-  deleteRows: (rows) => handleDeleteMany(rows),
-},
+    meta: {
+      openEditDrawer: (row) =>
+        navigate(`/employee/employeeRegister/edit/${row.id}`),
+      deleteRow: (row) => handleDeleteOne(row.original),
+      deleteRows: (rows) => handleDeleteMany(rows),
+    },
     filterFns: { fuzzy: fuzzyFilter },
     globalFilterFn: fuzzyFilter,
     onGlobalFilterChange: setGlobalFilter,
@@ -194,9 +189,16 @@ export default function EmployeeListPage() {
           showFilters={showFilters}
           onToggleFilters={() => setShowFilters((v) => !v)}
           onCreate={() => navigate("/employee/employeeRegister/create")}
-          onExportExcel={() => exportToExcel(exportRows, exportColumns, "employee-master")}
+          onExportExcel={() =>
+            exportToExcel(exportRows, exportColumns, "employee-master")
+          }
           onExportPdf={() =>
-            exportToPdf(exportRows, exportColumns, "Employee Master List", "employee-master")
+            exportToPdf(
+              exportRows,
+              exportColumns,
+              "Employee Master List",
+              "employee-master",
+            )
           }
           filterPanel={
             <div className="grid gap-4 sm:grid-cols-3">
@@ -237,7 +239,9 @@ export default function EmployeeListPage() {
           table={table}
           columnCount={columns.length}
           emptyMessage={
-            loading ? "Loading employees..." : "No employees found. Click New Employee to add one."
+            loading
+              ? "Loading employees..."
+              : "No employees found. Click New Employee to add one."
           }
         />
       </div>

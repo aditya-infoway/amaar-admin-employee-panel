@@ -1,11 +1,7 @@
 import { ChevronLeftIcon } from "@heroicons/react/20/solid";
 import { useMemo, useState, useEffect } from "react";
 import { Country, State, City } from "country-state-city";
-import {
-  Controller,
-  useForm,
-  type FieldPath,
-} from "react-hook-form";
+import { Controller, useForm, type FieldPath } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 
 import { Page } from "@/components/shared/Page";
@@ -323,11 +319,10 @@ export default function EmployeeRegisterWizard() {
         setValue("financialYearId", financialYearId);
 
         const response = await Get(
-          "hr/employee/next-employee-id",
-          { financialYearId },
-          false,
-        );
-
+  "hr/employee-register/next-employee-id",
+  { financialYearId },
+  false,
+);
         if (response?.data?.success || response?.data?.status === 200) {
           setValue("employeeId", response.data.data.employeeId);
         } else {
@@ -349,7 +344,7 @@ export default function EmployeeRegisterWizard() {
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const response = await Get("hr/employee/unregistered-list", {}, false);
+     const response = await Get("hr/employee-register/unregistered-list", {}, false);
         if (response?.data?.success || response?.data?.status === 200) {
           const list = response.data.data || [];
           setEmployeeOptions(
@@ -440,16 +435,16 @@ export default function EmployeeRegisterWizard() {
     );
   }, [permanentCountryCode, permanentStateCode]);
 
- const goNext = async (
-  fields: readonly FieldPath<EmployeeEntry>[],
-  nextStep: number,
-) => {
-  const valid = await trigger(fields);
+  const goNext = async (
+    fields: readonly FieldPath<EmployeeEntry>[],
+    nextStep: number,
+  ) => {
+    const valid = await trigger(fields);
 
-  if (!valid) return;
+    if (!valid) return;
 
-  setStep(nextStep);
-};
+    setStep(nextStep);
+  };
 
   // ---- Step 2: KYC bidirectional validation — number <-> image, both ways ----
   const validateKycStep = () => {
@@ -494,7 +489,7 @@ export default function EmployeeRegisterWizard() {
                 className="size-20 rounded-lg border border-gray-300 object-cover dark:border-gray-600"
               />
             ) : (
-              <div className="dark:border-gray-600 flex size-20 items-center justify-center rounded-lg border border-dashed border-gray-300 text-[10px] text-gray-400">
+              <div className="flex size-20 items-center justify-center rounded-lg border border-dashed border-gray-300 text-[10px] text-gray-400 dark:border-gray-600">
                 No Photo
               </div>
             )}
@@ -618,7 +613,7 @@ export default function EmployeeRegisterWizard() {
       return;
     }
 
-   const valid = await trigger(STEP5_REQUIRED_FIELDS);
+    const valid = await trigger(STEP5_REQUIRED_FIELDS);
     if (!valid) return;
 
     setSubmitting(true);
@@ -686,12 +681,16 @@ export default function EmployeeRegisterWizard() {
     });
 
     try {
-      const response = await Post("hr/employee/register", formData, true);
+      const response = await Post(
+        "hr/employee-register/register",
+        formData,
+        true,
+      );
       if (response.data?.success) {
         toastsuccessmsg(
           response.data?.message || "Employee registered successfully.",
         );
-        navigate("/employee/employeeRegister/employee-list");
+        navigate("/employee/employeeRegister");
       } else {
         toasterrormsg(response.data?.message || "Failed to register employee.");
       }
@@ -717,7 +716,7 @@ export default function EmployeeRegisterWizard() {
           </Link>
         </div>
 
-        <div className="mb-2 w-80 ">
+        <div className="mb-2 w-80">
           <Combobox
             data={employeeOptions}
             displayField="label"
@@ -746,7 +745,7 @@ export default function EmployeeRegisterWizard() {
         {step === 1 && (
           <div className="space-y-6">
             <Card className="space-y-4 p-4 sm:p-6">
-              <h3 className="dark:text-dark-50 border-primary text-primary border-b-4 w-37 text-lg font-bold tracking-wide lg:text-lg">
+              <h3 className="dark:text-dark-50 border-primary text-primary w-37 border-b-4 text-lg font-bold tracking-wide lg:text-lg">
                 Personal Details
               </h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -871,7 +870,7 @@ export default function EmployeeRegisterWizard() {
             <div className="flex justify-end gap-3 pt-2">
               <Button
                 type="button"
-                onClick={() => navigate("/employeemaster/employee-list")}
+                onClick={() => navigate("/employee/employeeRegister")}
               >
                 Cancel
               </Button>
@@ -898,7 +897,7 @@ export default function EmployeeRegisterWizard() {
         {step === 2 && (
           <div className="space-y-6">
             <Card className="space-y-4 p-4 sm:p-6">
-              <h3 className="dark:text-dark-50 border-primary text-primary border-b-4 w-37 text-lg font-bold tracking-wide lg:text-lg">
+              <h3 className="dark:text-dark-50 border-primary text-primary w-37 border-b-4 text-lg font-bold tracking-wide lg:text-lg">
                 Identity & KYC
               </h3>
 
@@ -944,7 +943,7 @@ export default function EmployeeRegisterWizard() {
         {step === 3 && (
           <div className="space-y-6">
             <Card className="space-y-4 p-4 sm:p-6">
-             <h3 className="dark:text-dark-50 border-primary text-primary border-b-4 w-40 text-lg font-bold tracking-wide lg:text-lg">
+              <h3 className="dark:text-dark-50 border-primary text-primary w-40 border-b-4 text-lg font-bold tracking-wide lg:text-lg">
                 Current Address
               </h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1177,7 +1176,7 @@ export default function EmployeeRegisterWizard() {
         {step === 4 && (
           <div className="space-y-6">
             <Card className="space-y-4 p-4 sm:p-6">
-              <h3 className="dark:text-dark-50 border-primary text-primary border-b-4 w-40 text-lg font-bold tracking-wide lg:text-lg">
+              <h3 className="dark:text-dark-50 border-primary text-primary w-40 border-b-4 text-lg font-bold tracking-wide lg:text-lg">
                 Employee Details
               </h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1276,7 +1275,7 @@ export default function EmployeeRegisterWizard() {
         {step === 5 && (
           <div className="space-y-6">
             <Card className="space-y-6 p-4 sm:p-6">
-            <h3 className="dark:text-dark-50 border-primary text-primary border-b-4 w-40 text-lg font-bold tracking-wide lg:text-lg">
+              <h3 className="dark:text-dark-50 border-primary text-primary w-40 border-b-4 text-lg font-bold tracking-wide lg:text-lg">
                 Work Information
               </h3>
 
@@ -1303,9 +1302,7 @@ export default function EmployeeRegisterWizard() {
                             type="button"
                             onClick={() => {
                               if (checked) {
-                                onChange(
-                                  value.filter((d) => d !== day.id),
-                                );
+                                onChange(value.filter((d) => d !== day.id));
                               } else {
                                 onChange([...(value || []), day.id]);
                               }
@@ -1313,7 +1310,7 @@ export default function EmployeeRegisterWizard() {
                             className={
                               checked
                                 ? "bg-primary border-primary rounded-full border px-3 py-1.5 text-xs font-medium text-white"
-                                : "dark:border-gray-600 dark:text-gray-200 rounded-full border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700"
+                                : "rounded-full border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 dark:border-gray-600 dark:text-gray-200"
                             }
                           >
                             {day.label}
@@ -1406,9 +1403,8 @@ export default function EmployeeRegisterWizard() {
                     <Combobox
                       data={workingShiftOptions}
                       value={
-                        workingShiftOptions.find(
-                          (item) => item.id === value,
-                        ) || null
+                        workingShiftOptions.find((item) => item.id === value) ||
+                        null
                       }
                       onChange={(item: any) => onChange(item?.id ?? "")}
                       label="Working Shift"

@@ -12,6 +12,7 @@ import { AuthFormValues, schema } from "./schema";
 import { Page } from "@/components/shared/Page";
 import { Get, toasterrormsg } from "@/ApiHelper";
 import { getCurrentLocation } from "@/utils/geolocation";
+import { DIRECT_DASHBOARD_ROLE_IDS } from "@/constants/directDashboardRoles";
 // ----------------------------------------------------------------------
 
 // ✅ CHANGE — roleId NUMBER hai (jaisa useNavigation.tsx / RoleRoutes.tsx me
@@ -20,18 +21,18 @@ import { getCurrentLocation } from "@/utils/geolocation";
 // 👉 Cutting Manager = 6 (confirmed cuttingmanager route/nav se). Baaki 7
 // roles (Welding/Fitting/Blasting/Paint/Washing/QC/Production Manager) ke
 // actual numeric roleId apni DB se daal dena — abhi placeholder rakhe hain.
-const DIRECT_DASHBOARD_ROLE_IDS = [
-  6, // Cutting Manager
-  7, // Welding Manager — TODO: actual roleId daalo
-  8, // Fitting Manager — TODO: actual roleId daalo
-  9, // Blasting Manager — TODO: actual roleId daalo
-  10, // Paint Manager — TODO: actual roleId daalo
-  11, // Washing Manager — TODO: actual roleId daalo
-  12, // QC Manager — TODO: actual roleId daalo
-  13,
-  18,
-  // Production Manager — TODO: actual roleId daalo
-];
+// const DIRECT_DASHBOARD_ROLE_IDS = [
+//   6, // Cutting Manager
+//   7, // Welding Manager — TODO: actual roleId daalo
+//   8, // Fitting Manager — TODO: actual roleId daalo
+//   9, // Blasting Manager — TODO: actual roleId daalo
+//   10, // Paint Manager — TODO: actual roleId daalo
+//   11, // Washing Manager — TODO: actual roleId daalo
+//   12, // QC Manager — TODO: actual roleId daalo
+//   13,
+//   18,
+//   // Production Manager — TODO: actual roleId daalo
+// ];
 
 // ✅ CHANGE — same shape jo select-company.tsx me hai, taaki wahi API response
 // yaha bhi directly use ho sake
