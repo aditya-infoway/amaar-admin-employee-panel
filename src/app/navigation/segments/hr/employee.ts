@@ -14,6 +14,13 @@ export const employee: NavigationTree = {
             title: "Employee List ",
             icon: "employeelist.list",
         },
+         {
+            id: "employee.employeeInterview",
+            type: "item",
+            path: "/employee/employeeInterview",
+            title: "Employee Interview ",
+            icon: "employeeRegister.list",
+        },
         {
             id: "employee.employeeRegister",
             type: "item",

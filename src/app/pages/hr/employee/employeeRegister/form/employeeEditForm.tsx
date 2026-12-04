@@ -10,7 +10,14 @@ import { Stepper } from "@/components/shared/Stepper";
 import { DatePicker } from "@/components/shared/form/Datepicker";
 import { Combobox } from "@/components/shared/form/StyledCombobox";
 import { Button, Card, Input, Switch } from "@/components/ui";
-import { URL, Get, Put, toasterrormsg, toastsuccessmsg ,  URL as ApiUrl,} from "@/ApiHelper";
+import {
+  URL,
+  Get,
+  Put,
+  toasterrormsg,
+  toastsuccessmsg,
+  URL as ApiUrl,
+} from "@/ApiHelper";
 
 import { genderOptions } from "../../../../master/shared/constants";
 import { buildFormData } from "../../../../master/shared/toFormData";
@@ -168,24 +175,24 @@ export default function EmployeeEditForm() {
   const [employeePhotoPreview, setEmployeePhotoPreview] = useState<
     string | null
   >(null);
-useEffect(() => {
-  if (isFile(employeePhotoValue)) {
-    const objectUrl = globalThis.URL.createObjectURL(employeePhotoValue);
+  useEffect(() => {
+    if (isFile(employeePhotoValue)) {
+      const objectUrl = globalThis.URL.createObjectURL(employeePhotoValue);
 
-    setEmployeePhotoPreview(objectUrl);
+      setEmployeePhotoPreview(objectUrl);
 
-    return () => {
-      globalThis.URL.revokeObjectURL(objectUrl);
-    };
-  }
+      return () => {
+        globalThis.URL.revokeObjectURL(objectUrl);
+      };
+    }
 
-  if (typeof employeePhotoValue === "string" && employeePhotoValue) {
-    setEmployeePhotoPreview(getFileUrl(employeePhotoValue));
-    return;
-  }
+    if (typeof employeePhotoValue === "string" && employeePhotoValue) {
+      setEmployeePhotoPreview(getFileUrl(employeePhotoValue));
+      return;
+    }
 
-  setEmployeePhotoPreview(null);
-}, [employeePhotoValue]);
+    setEmployeePhotoPreview(null);
+  }, [employeePhotoValue]);
 
   // --------------------------------------------------------------------
   // Country options
@@ -267,7 +274,11 @@ useEffect(() => {
       setLoading(true);
 
       try {
-        const response = await Get(`hr/employee/registered/${id}`, {}, false);
+        const response = await Get(
+          `hr/employee-register/registered/${id}`,
+          {},
+          false,
+        );
 
         if (response.data?.success) {
           const api = response.data.data;
@@ -368,9 +379,9 @@ useEffect(() => {
 
     setStep(nextStep);
   };
-const isFile = (value: unknown): value is File => {
-  return typeof value === "object" && value !== null && value instanceof File;
-};
+  const isFile = (value: unknown): value is File => {
+    return typeof value === "object" && value !== null && value instanceof File;
+  };
   // --------------------------------------------------------------------
   // KYC validation
   // Same validation as Create page
@@ -543,7 +554,7 @@ const isFile = (value: unknown): value is File => {
               <label className="border-primary bg-primary/5 text-primary flex w-[32%] cursor-pointer items-center justify-center gap-1 rounded-l-none rounded-r-lg border border-l-0 border-dashed px-2 py-2 text-center text-xs">
                 <PaperClipIcon className="size-4" />
 
-              {isFile(value) ? "Change" : "Upload"}
+                {isFile(value) ? "Change" : "Upload"}
 
                 <input
                   type="file"
@@ -747,7 +758,7 @@ const isFile = (value: unknown): value is File => {
       // --------------------------------------------------------------
 
       const response = await Put(
-        `hr/employee/registered/update/${id}`,
+        `hr/employee-register/registered/update/${id}`,
         formData,
         true,
       );
@@ -1436,7 +1447,9 @@ const isFile = (value: unknown): value is File => {
                       {...register("department")}
                       label="Department"
                       placeholder="Enter department"
-                      error={errors.department?.message}
+                      readOnly
+                      disabled
+                      className="dark:bg-dark-700 bg-gray-100"
                     />
 
                     {/* Designation */}

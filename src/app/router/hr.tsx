@@ -8,6 +8,7 @@ import employeeRegister from "@/app/pages/hr/employee/employeeRegister";
 import EmployeeRegisterWizard from "@/app/pages/hr/employee/employeeRegister/form";
 import EmployeeEditForm from "@/app/pages/hr/employee/employeeRegister/form/employeeEditForm";
 import attandence from  "@/app/pages/hr/employee/attandence";
+import employeeInterview from "@/app/pages/hr/employee/employeeInterview";
 export const hrRoutes = [
   // ✅ FIX — root "/" ke liye index route add kiya, warna blank aata hai
   {
@@ -61,6 +62,10 @@ export const hrRoutes = [
        {
         path: "attandence",
         Component: attandence,
+      },
+      {
+        path: "employeeInterview",
+        Component: employeeInterview,
       },
     ],
   },
