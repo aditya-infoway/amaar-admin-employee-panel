@@ -28,6 +28,8 @@ import {
   CircleStackIcon,
   HashtagIcon,
   InboxArrowDownIcon,
+    TruckIcon,
+  IdentificationIcon,
 } from "@heroicons/react/24/outline";
 import { ElementType } from "react";
 
@@ -109,7 +111,15 @@ export const navigationIcons: Record<string, ElementType> = {
   "accounting_master.cashBook": ClipboardDocumentListIcon,
   "accounting_master.bankBook": ClipboardDocumentListIcon,
   "accounting_master.ledgerReport": ClipboardDocumentListIcon,
+  // Security
+   // Security
+  vehicleMaster: TruckIcon,
+  "vehicleMaster.list": TruckIcon,
+  "vehicleMaster.exit": ArrowLeftStartOnRectangleIcon,
 
+  visitoreMaster: IdentificationIcon,
+  "visitoreMaster.list": UserPlusIcon,
+  "visitoreMaster.exit": ArrowLeftStartOnRectangleIcon,
   settings: SettingIcon,
   "settings.general": HiUserIcon,
   "settings.appearance": TbPalette,

@@ -119,7 +119,7 @@ function CustomCombobox<TValue = DataItem>(
 
   const boxSizeRef = useRef<HTMLDivElement>(null);
   const { width: inputWidth } = useBoxSize({ ref: boxSizeRef });
-  const { left: inputLeft, ref: boxPositionRef } = useBoxPosition();
+  const {  ref: boxPositionRef } = useBoxPosition();
 
   const getDisplayValue = (item: TValue | null | undefined): string => {
     if (!item) return "";
@@ -151,7 +151,7 @@ function CustomCombobox<TValue = DataItem>(
       >
         {({ open, value: selectedValue }) => {
           return (
-            <>
+            <div>   
               {label && <Label>{label}</Label>}
               <div
                 ref={mergeRefs(boxPositionRef, boxSizeRef)}
@@ -259,10 +259,10 @@ function CustomCombobox<TValue = DataItem>(
                     anchor={{ to: "bottom end", gap: 8 }}
                     style={{
                       width: inputWidth,
-                      ["--left-anchor" as string]: `${inputLeft}px`,
+                      ["--anchor-max-height" as any]: "11rem",
                     }}
                     className={clsx(
-                      "dark:border-dark-500 dark:bg-dark-750 absolute left-(--left-anchor)! z-10 max-h-60 overflow-x-hidden overflow-y-auto rounded-lg border border-gray-300 bg-white py-1 shadow-lg shadow-gray-200/50 outline-hidden focus-visible:outline-hidden dark:shadow-none",
+                      "dark:border-dark-500 dark:bg-dark-750 z-10 overflow-x-hidden overflow-y-auto rounded-lg border border-gray-300 bg-white py-1 shadow-lg outline-hidden",
                       multiple && "mt-2",
                     )}
                   >
@@ -282,7 +282,7 @@ function CustomCombobox<TValue = DataItem>(
                             active: boolean;
                           }) =>
                             clsx(
-                              "relative cursor-pointer px-4 py-2 outline-hidden transition-colors select-none",
+                              "relative cursor-pointer px-3 py-1.5 text-sm outline-hidden transition-colors select-none",
                               active &&
                                 !selected &&
                                 "dark:bg-dark-600 bg-gray-100",
@@ -302,9 +302,7 @@ function CustomCombobox<TValue = DataItem>(
                               renderItem(item as TValue, selected, query)
                             ) : (
                               <span
-                                className={`block truncate ${
-                                  selected ? "font-medium" : "font-normal"
-                                }`}
+                                className={`block wrap-break-word whitespace-normal ${selected ? "font-medium" : "font-normal"}`}
                               >
                                 {highlight ? (
                                   <Highlight query={query}>
@@ -322,7 +320,7 @@ function CustomCombobox<TValue = DataItem>(
                   </ComboboxOptions>
                 </Transition>
               </div>
-            </>
+               </div>
           );
         }}
       </Combobox>

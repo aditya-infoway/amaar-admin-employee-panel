@@ -47,21 +47,27 @@ export default function VehicleExitPage() {
   const [exitVehicle, setExitVehicle] = useState<VehicleEntry | null>(null);
 
   // ---- API se list fetch karo (same endpoint jo entry list page use karta hai) ----
-  const fetchList = async () => {
-    setLoading(true);
-    try {
-      const response = await Get("employee/security/vehicleentry/list", {}, false);
-      if (response.data?.success) {
-        setData((response.data.data || []).map(mapApiVehicleEntryToVehicleEntry));
-      } else {
-        toasterrormsg(response.data?.message || "Failed to fetch vehicle entries.");
-      }
-    } catch (error) {
-      toasterrormsg("Something went wrong while fetching vehicle entries.");
-    } finally {
-      setLoading(false);
+const fetchList = async () => {
+  setLoading(true);
+  try {
+    const response = await Get("employee/security/vehicleentry/list", {}, false);
+    if (response.data?.success) {
+      const raw = response.data.data || [];
+      const mapped = raw.map(mapApiVehicleEntryToVehicleEntry);
+
+      console.log("raw statuses:", raw.map((r: any) => r.status));
+      console.log("mapped statuses:", mapped.map((r: any) => r.status));
+
+      setData(mapped);
+    } else {
+      toasterrormsg(response.data?.message || "Failed to fetch vehicle entries.");
     }
-  };
+  } catch (error) {
+    toasterrormsg("Something went wrong while fetching vehicle entries.");
+  } finally {
+    setLoading(false);
+  }
+};
 
   useEffect(() => {
     fetchList();

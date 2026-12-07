@@ -185,7 +185,7 @@ export default function General() {
         }
 
         const response = await Get(
-          "hr/employee/profile",
+          "hr/employee-register/profile",
           { employeeId },
           false,
         );
