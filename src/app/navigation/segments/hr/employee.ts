@@ -7,13 +7,6 @@ export const employee: NavigationTree = {
     title: "Employee",
     icon: "userMaster",
     childs: [
-        {
-            id: "employee.employeelist",
-            type: "item",
-            path: "/employee/employeelist",
-            title: "Employee List ",
-            icon: "employeelist.list",
-        },
          {
             id: "employee.employeeInterview",
             type: "item",
@@ -21,6 +14,14 @@ export const employee: NavigationTree = {
             title: "Employee Interview ",
             icon: "employeeRegister.list",
         },
+        {
+            id: "employee.employeelist",
+            type: "item",
+            path: "/employee/employeelist",
+            title: "Employee List ",
+            icon: "employeelist.list",
+        },
+        
         {
             id: "employee.employeeRegister",
             type: "item",

@@ -5,7 +5,6 @@ import {
   getSortedRowModel,
   RowSelectionState,
   SortingState,
-  Row,
   useReactTable,
 } from "@tanstack/react-table";
 import { useEffect, useMemo, useState } from "react";
@@ -14,14 +13,25 @@ import { Page } from "@/components/shared/Page";
 import { Input } from "@/components/ui";
 import { Listbox } from "@/components/shared/form/StyledListbox";
 import { fuzzyFilter } from "@/utils/react-table/fuzzyFilter";
-import { Get, Post, Put, Delete, toastsuccessmsg, toasterrormsg } from "@/ApiHelper";
+import {
+  Get,
+  Post,
+  Put,
+  Delete,
+  toastsuccessmsg,
+  toasterrormsg,
+} from "@/ApiHelper";
 import { exportToExcel, exportToPdf } from "../shared/export";
 import { MasterTable } from "../shared/MasterTable";
 import { MasterToolbar } from "../shared/MasterToolbar";
 import { EmployeeDrawer } from "./CategoryDrawer";
 import { createColumns, exportColumns } from "./columns";
 import { emptyEmployee, Employee, mapApiEmployeeToEmployee } from "./data";
-import { departmentOptions, getBranchLabel, getDepartmentLabel } from "./options";
+import {
+  departmentOptions,
+  getBranchLabel,
+  getDepartmentLabel,
+} from "./options";
 
 interface RoleOption {
   id: string;
@@ -29,9 +39,16 @@ interface RoleOption {
   department: string;
 }
 
+// Production employees ke liye table me role ki jagah process ka naam dikhane ke liye
+const PROCESS_PREFIX = "p-";
+
+const isProductionDept = (department: string) =>
+  String(department || "").toLowerCase() === "production";
+
 export default function EmployeePage() {
   const [data, setData] = useState<Employee[]>([]);
   const [roles, setRoles] = useState<RoleOption[]>([]);
+  const [processMap, setProcessMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
   const [globalFilter, setGlobalFilter] = useState("");
@@ -43,13 +60,20 @@ export default function EmployeePage() {
   const [filterName, setFilterName] = useState("");
   const [filterDepartment, setFilterDepartment] = useState("");
 
-  // ---- Fetch roles and employees ----
+  // ---- Fetch roles, employees and process names ----
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [roleRes, employeeRes] = await Promise.all([
+      const financialYearId = localStorage.getItem("financialYearId");
+
+      const [roleRes, employeeRes, processRes] = await Promise.all([
         Get("employee/role/list", {}, false),
         Get("hr/employee/list", {}, false),
+        Get(
+          "employee/main-process/list",
+          financialYearId ? { financialYearId } : {},
+          false,
+        ).catch(() => null),
       ]);
 
       if (roleRes.data?.success) {
@@ -58,14 +82,26 @@ export default function EmployeePage() {
             id: String(item.roleId),
             label: item.roleName,
             department: item.department,
-          }))
+          })),
         );
+      }
+
+      if (processRes?.data?.success) {
+        const map: Record<string, string> = {};
+        (processRes.data.data || []).forEach((m: any) =>
+          (m.processes || []).forEach((p: any) => {
+            map[String(p.id)] = p.processName;
+          }),
+        );
+        setProcessMap(map);
       }
 
       if (employeeRes.data?.success) {
         setData((employeeRes.data.data || []).map(mapApiEmployeeToEmployee));
       } else {
-        toasterrormsg(employeeRes.data?.message || "Failed to fetch employees.");
+        toasterrormsg(
+          employeeRes.data?.message || "Failed to fetch employees.",
+        );
       }
     } catch (error) {
       toasterrormsg("Something went wrong while fetching employee data.");
@@ -79,25 +115,40 @@ export default function EmployeePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const getRoleName = (id: string) =>
-    roles.find((item) => item.id === id)?.label || "";
+  // roleId normal role ka id hota hai; "p-<processId>" aaye to process ka naam
+  const getRoleName = (id: string) => {
+    if (String(id).startsWith(PROCESS_PREFIX)) {
+      return processMap[String(id).slice(PROCESS_PREFIX.length)] || "";
+    }
+    return roles.find((item) => item.id === id)?.label || "";
+  };
 
   const columns = useMemo(
     () => createColumns(getRoleName),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [roles.length],
+    [roles.length, processMap],
   );
 
   const filteredData = useMemo(() => {
-    return data.filter((item) => {
-      if (
-        filterName &&
-        !item.employeeName.toLowerCase().includes(filterName.toLowerCase())
-      )
-        return false;
-      if (filterDepartment && item.department !== filterDepartment) return false;
-      return true;
-    });
+    return (
+      data
+        .filter((item) => {
+          if (
+            filterName &&
+            !item.employeeName.toLowerCase().includes(filterName.toLowerCase())
+          )
+            return false;
+          if (filterDepartment && item.department !== filterDepartment)
+            return false;
+          return true;
+        })
+        // table display ke liye: Production rows ka role = process
+        .map((item) =>
+          isProductionDept(item.department) && item.processId
+            ? { ...item, roleId: `${PROCESS_PREFIX}${item.processId}` }
+            : item,
+        )
+    );
   }, [data, filterName, filterDepartment]);
 
   const exportRows = filteredData.map((row) => ({
@@ -108,12 +159,10 @@ export default function EmployeePage() {
   }));
 
   // ---- Save (create or update) via API ----
- // ---- Save (create or update) via API ----
   const handleSave = async (item: Employee) => {
     const payload: any = {
       department: item.department,
       branch: item.branch,
-      roleId: Number(item.roleId),
       employeeName: item.employeeName,
       mobileNumber: item.mobileNumber,
       alternateNumber: item.alternateNumber,
@@ -121,6 +170,11 @@ export default function EmployeePage() {
       accountId: item.accountId ? Number(item.accountId) : null,
     };
 
+    // Role ya process, jo bhi set ho wahi bhejo (Production me dono me se ek)
+    if (item.roleId) payload.roleId = Number(item.roleId);
+    if (item.processId) payload.processId = Number(item.processId);
+    if (item.subProcessId) payload.subProcessId = Number(item.subProcessId);
+    if (item.interviewId) payload.interviewId = Number(item.interviewId);
     try {
       if (item.id) {
         if (item.password) payload.password = item.password;
@@ -128,18 +182,20 @@ export default function EmployeePage() {
         const response = await Put(
           "hr/employee/update",
           { employeeId: Number(item.id), ...payload },
-          false
+          false,
         );
         if (response.data?.success) {
-          toastsuccessmsg(response.data?.message || "Employee updated successfully.");
+          toastsuccessmsg(
+            response.data?.message || "Employee updated successfully.",
+          );
           fetchAll();
         } else {
           toasterrormsg(response.data?.message || "Failed to update employee.");
         }
       } else {
-        payload.password = item.password;
+        if (item.password) payload.password = item.password;
 
-        // ===== createdBy/createdType ab login type ke hisaab se dynamic =====
+        // ===== createdBy/createdType login type ke hisaab se dynamic =====
         // Employee login: employeeId + uska roleName (jaise "HR")
         // Company/Super Admin login: companyId + "Super Admin"
         const employeeId = localStorage.getItem("employeeId");
@@ -156,7 +212,9 @@ export default function EmployeePage() {
 
         const response = await Post("hr/employee/create", payload, false);
         if (response.data?.success) {
-          toastsuccessmsg(response.data?.message || "Employee created successfully.");
+          toastsuccessmsg(
+            response.data?.message || "Employee created successfully.",
+          );
           fetchAll();
         } else {
           toasterrormsg(response.data?.message || "Failed to create employee.");
@@ -172,10 +230,12 @@ export default function EmployeePage() {
       const response = await Delete(
         "hr/employee/delete",
         { employeeId: Number(row.id) },
-        false
+        false,
       );
       if (response.data?.success) {
-        toastsuccessmsg(response.data?.message || "Employee deleted successfully.");
+        toastsuccessmsg(
+          response.data?.message || "Employee deleted successfully.",
+        );
         setData((prev) => prev.filter((item) => item.id !== row.id));
       } else {
         toasterrormsg(response.data?.message || "Failed to delete employee.");
@@ -189,8 +249,12 @@ export default function EmployeePage() {
     try {
       await Promise.all(
         rows.map((r) =>
-          Delete("hr/employee/delete", { employeeId: Number(r.original.id) }, false)
-        )
+          Delete(
+            "hr/employee/delete",
+            { employeeId: Number(r.original.id) },
+            false,
+          ),
+        ),
       );
       const ids = new Set(rows.map((r) => r.original.id));
       setData((prev) => prev.filter((item) => !ids.has(item.id)));
@@ -207,16 +271,15 @@ export default function EmployeePage() {
     state: { globalFilter, sorting, rowSelection },
     enableRowSelection: true,
     getRowId: (row) => row.id,
-   meta: {
- openEditDrawer: (row: Employee) => {
-  setEditing(row);
-  setDrawerOpen(true);
-},
-
-  deleteRow: (row) => handleDeleteOne(row.original),
-
-  deleteRows: (rows) => handleDeleteMany(rows),
-},
+    meta: {
+      openEditDrawer: (row: Employee) => {
+        // table row me roleId display ke liye badla hua hai, drawer ko original do
+        setEditing(data.find((d) => d.id === row.id) || row);
+        setDrawerOpen(true);
+      },
+      deleteRow: (row) => handleDeleteOne(row.original),
+      deleteRows: (rows) => handleDeleteMany(rows),
+    },
     filterFns: { fuzzy: fuzzyFilter },
     globalFilterFn: fuzzyFilter,
     onGlobalFilterChange: setGlobalFilter,
@@ -242,7 +305,9 @@ export default function EmployeePage() {
             setEditing(emptyEmployee());
             setDrawerOpen(true);
           }}
-          onExportExcel={() => exportToExcel(exportRows, exportColumns, "employees")}
+          onExportExcel={() =>
+            exportToExcel(exportRows, exportColumns, "employees")
+          }
           onExportPdf={() =>
             exportToPdf(exportRows, exportColumns, "Employee List", "employees")
           }

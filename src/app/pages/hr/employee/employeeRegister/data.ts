@@ -14,6 +14,13 @@ export interface EmployeeEntry {
   bloodGroup: string;
   personalMobileNo: string;
   personalEmail: string;
+  // Nominee Information
+  nomineeName: string;
+  nomineeMobile: string;
+  nomineeEmail: string;
+  nomineeAddress: string;
+  // Assets (itemIds ki list)
+  assetItemIds: string[];
 
   // Identity & KYC
   aadharNumber: string;
@@ -49,6 +56,13 @@ export interface EmployeeEntry {
   employeeStatus: string;
   noticePeriod: string;
 
+  // Bank Details
+  bankHolderName: string;
+  bankName: string;
+  bankAccountNo: string;
+  ifscCode: string;
+  bankBranchName: string;
+
   // Work Information
   workingDays: string[];
   weeklyOff: string;
@@ -57,7 +71,8 @@ export interface EmployeeEntry {
   workingShift: string;
 }
 
-export const generateEmployeeId = () => `EMP-${Date.now().toString().slice(-6)}`;
+export const generateEmployeeId = () =>
+  `EMP-${Date.now().toString().slice(-6)}`;
 
 export const emptyEmployee = (): EmployeeEntry => ({
   id: "",
@@ -72,6 +87,11 @@ export const emptyEmployee = (): EmployeeEntry => ({
   bloodGroup: "",
   personalMobileNo: "",
   personalEmail: "",
+  nomineeName: "",
+  nomineeMobile: "",
+  nomineeEmail: "",
+  nomineeAddress: "",
+  assetItemIds: [],
 
   aadharNumber: "",
   aadharCardUpload: "",
@@ -102,29 +122,27 @@ export const emptyEmployee = (): EmployeeEntry => ({
   branchLocation: "",
   employeeStatus: "",
   noticePeriod: "",
-   workingDays: [],
+
+  bankHolderName: "",
+  bankName: "",
+  bankAccountNo: "",
+  ifscCode: "",
+  bankBranchName: "",
+
+  workingDays: [],
   weeklyOff: "",
   workingHoursFrom: "",
   workingHoursTo: "",
   workingShift: "",
-  
 });
 
 // ---- Backend response (employeeEntryId etc.) ko frontend shape me map karna ----
 export function mapApiEmployeeEntryToEmployeeEntry(api: any): EmployeeEntry {
   return {
-      id: String(
-      api.employeeId ??
-      api.employeeEntryId ??
-      api.id ??
-      "",
-    ),
+    id: String(api.employeeId ?? api.employeeEntryId ?? api.id ?? ""),
 
     employeeId: String(
-      api.employeeCode ??
-      api.generatedEmployeeId ??
-      api.employeeId ??
-      "",
+      api.employeeCode ?? api.generatedEmployeeId ?? api.employeeId ?? "",
     ),
 
     firstName: api.firstName ?? "",
@@ -136,6 +154,17 @@ export function mapApiEmployeeEntryToEmployeeEntry(api: any): EmployeeEntry {
     bloodGroup: api.bloodGroup ?? "",
     personalMobileNo: api.personalMobileNo ?? "",
     personalEmail: api.personalEmail ?? "",
+    nomineeName: api.nomineeName ?? "",
+    nomineeMobile: api.nomineeMobile ?? "",
+    nomineeEmail: api.nomineeEmail ?? "",
+    nomineeAddress: api.nomineeAddress ?? "",
+    // "1,5,9" (string) ya array, dono handle
+    assetItemIds:
+      typeof api.assetItemIds === "string" && api.assetItemIds
+        ? api.assetItemIds.split(",")
+        : Array.isArray(api.assetItemIds)
+          ? api.assetItemIds.map(String)
+          : [],
 
     aadharNumber: api.aadharNumber ?? "",
     aadharCardUpload: api.aadharCardUpload ?? "",
@@ -166,6 +195,12 @@ export function mapApiEmployeeEntryToEmployeeEntry(api: any): EmployeeEntry {
     branchLocation: api.branchLocation ?? "",
     employeeStatus: api.employeeStatus ?? "",
     noticePeriod: api.noticePeriod ?? "",
+
+    bankHolderName: api.bankHolderName ?? "",
+    bankName: api.bankName ?? "",
+    bankAccountNo: api.bankAccountNo ?? "",
+    ifscCode: api.ifscCode ?? "",
+    bankBranchName: api.bankBranchName ?? "",
 
     workingDays:
       typeof api.workingDays === "string" && api.workingDays

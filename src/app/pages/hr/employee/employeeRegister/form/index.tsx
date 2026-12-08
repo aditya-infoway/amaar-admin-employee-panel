@@ -14,7 +14,7 @@ import { Post, toasterrormsg, toastsuccessmsg, Get } from "@/ApiHelper";
 import { PaperClipIcon } from "@heroicons/react/24/solid";
 import { genderOptions } from "../../../../master/shared/constants";
 import { buildFormData } from "../../../../master/shared/toFormData";
-
+import { MultiSelect } from "@/components/shared/form/MultiSelect";
 const STEP_LABELS = [
   "Personal Details",
   "Identity & KYC",
@@ -92,7 +92,13 @@ export interface EmployeeEntry {
   bloodGroup: string;
   personalMobileNo: string;
   personalEmail: string;
-
+  // Work Information ke baad
+  assetItemIds: string[];
+  // Nominee Information
+  nomineeName: string;
+  nomineeMobile: string;
+  nomineeEmail: string;
+  nomineeAddress: string;
   // Identity & KYC
   employeePhoto?: File | string | null;
   aadharNumber?: string;
@@ -126,7 +132,12 @@ export interface EmployeeEntry {
   branchLocation: string;
   employeeStatus: string;
   noticePeriod: string;
-
+  // Bank Details
+  bankHolderName: string;
+  bankName: string;
+  bankAccountNo: string;
+  ifscCode: string;
+  bankBranchName: string;
   // Work Information
   workingDays: string[];
   weeklyOff: string;
@@ -143,6 +154,7 @@ const emptyEmployee = (): EmployeeEntry => ({
   lastName: "",
   middleName: "",
   dateOfBirth: "",
+  assetItemIds: [],
   gender: "",
   maritalStatus: "",
   bloodGroup: "",
@@ -154,6 +166,10 @@ const emptyEmployee = (): EmployeeEntry => ({
   drivingLicenceNumber: "",
   drivingLicenceUpload: null,
   panNumber: "",
+  nomineeName: "",
+  nomineeMobile: "",
+  nomineeEmail: "",
+  nomineeAddress: "",
   panUpload: null,
   voterIdNumber: "",
   voterIdUpload: null,
@@ -174,6 +190,11 @@ const emptyEmployee = (): EmployeeEntry => ({
   branchLocation: "",
   employeeStatus: "",
   noticePeriod: "",
+  bankHolderName: "",
+  bankName: "",
+  bankAccountNo: "",
+  ifscCode: "",
+  bankBranchName: "",
   workingDays: [],
   weeklyOff: "",
   workingHoursFrom: "",
@@ -188,6 +209,9 @@ const STEP1_REQUIRED_FIELDS = [
   "gender",
   "maritalStatus",
   "personalMobileNo",
+  "nomineeName",
+  "nomineeMobile",
+  "nomineeAddress",
 ] as const;
 
 const STEP3_REQUIRED_FIELDS = [
@@ -203,6 +227,8 @@ const STEP4_REQUIRED_FIELDS = [
   "employeeType",
   "designation",
   "employeeStatus",
+  "bankAccountNo",
+  "ifscCode",
 ] as const;
 
 const STEP5_REQUIRED_FIELDS = [
@@ -220,6 +246,10 @@ interface EmployeeOption {
   email?: string;
   department?: string;
   branch?: string;
+  address?: string;
+  country?: string;
+  state?: string;
+  city?: string;
   label: string;
 }
 
@@ -301,6 +331,26 @@ export default function EmployeeRegisterWizard() {
   const [selectEmployeeError, setSelectEmployeeError] = useState("");
   const [kycErrors, setKycErrors] = useState<Record<string, string>>({});
 
+  // const [selectedAsset, setSelectedAsset] = useState<any | null>(null);
+
+  const [assetOptions, setAssetOptions] = useState<
+    { id: string; name: string }[]
+  >([]);
+
+  useEffect(() => {
+    Get("employee/asset-item/list", {}, false)
+      .then((res: any) => {
+        if (res?.data?.success) {
+          setAssetOptions(
+            (res.data.data || []).map((i: any) => ({
+              id: String(i.itemId),
+              name: `${i.itemName} (${i.itemCode})`, // label nahi, name
+            })),
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
   // ---- Fetch next display Employee ID (EMP-000123) from backend ----
   useEffect(() => {
     const fetchNextEmployeeId = async () => {
@@ -319,10 +369,10 @@ export default function EmployeeRegisterWizard() {
         setValue("financialYearId", financialYearId);
 
         const response = await Get(
-  "hr/employee-register/next-employee-id",
-  { financialYearId },
-  false,
-);
+          "hr/employee-register/next-employee-id",
+          { financialYearId },
+          false,
+        );
         if (response?.data?.success || response?.data?.status === 200) {
           setValue("employeeId", response.data.data.employeeId);
         } else {
@@ -344,7 +394,11 @@ export default function EmployeeRegisterWizard() {
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-     const response = await Get("hr/employee-register/unregistered-list", {}, false);
+        const response = await Get(
+          "hr/employee-register/unregistered-list",
+          {},
+          false,
+        );
         if (response?.data?.success || response?.data?.status === 200) {
           const list = response.data.data || [];
           setEmployeeOptions(
@@ -355,6 +409,10 @@ export default function EmployeeRegisterWizard() {
               email: item.email || "",
               department: item.department || "",
               branch: item.branch || "",
+              address: item.address || "",
+              country: item.country || "",
+              state: item.state || "",
+              city: item.city || "",
               label: `${item.employeeName} - ${item.mobileNumber || ""}`,
             })),
           );
@@ -366,7 +424,26 @@ export default function EmployeeRegisterWizard() {
 
     fetchEmployees();
   }, []);
+  const prefillCurrentAddress = (emp: EmployeeOption) => {
+    if (!emp.country) return;
 
+    const country = Country.getAllCountries().find(
+      (c) => c.name === emp.country,
+    );
+    if (!country) return;
+
+    setValue("country", country.name);
+    setCurrentCountryCode(country.isoCode);
+
+    const state = State.getStatesOfCountry(country.isoCode).find(
+      (s) => s.name === emp.state,
+    );
+    setValue("state", state?.name || "");
+    setCurrentStateCode(state?.isoCode || "");
+
+    setValue("city", state ? emp.city || "" : "");
+    setValue("address", emp.address || "");
+  };
   // ---- Auto-fill Personal Details when an employee is picked ----
   useEffect(() => {
     const emp = selectedEmployee?.[0];
@@ -379,6 +456,7 @@ export default function EmployeeRegisterWizard() {
     setValue("lastName", rest.join(" ") || "");
     setValue("personalMobileNo", emp.mobileNumber || "");
     setValue("personalEmail", emp.email || "");
+    prefillCurrentAddress(emp);
   }, [selectedEmployee]);
 
   const sameAsPermanentAddress = watch("sameAsPermanentAddress");
@@ -641,7 +719,11 @@ export default function EmployeeRegisterWizard() {
       panUpload: values.panUpload,
       voterIdNumber: values.voterIdNumber,
       voterIdUpload: values.voterIdUpload,
-
+      // ---- Nominee Information ----
+      nomineeName: values.nomineeName,
+      nomineeMobile: values.nomineeMobile,
+      nomineeEmail: values.nomineeEmail,
+      nomineeAddress: values.nomineeAddress,
       address: values.address,
       country: values.country,
       state: values.state,
@@ -671,7 +753,15 @@ export default function EmployeeRegisterWizard() {
       branchLocation: values.branchLocation,
       employeeStatus: values.employeeStatus,
       noticePeriod: values.noticePeriod,
+      // ---- Bank Details ----
+      bankHolderName: values.bankHolderName,
+      bankName: values.bankName,
+      bankAccountNo: values.bankAccountNo,
+      ifscCode: values.ifscCode,
+      bankBranchName: values.bankBranchName,
 
+      // ---- Assets (workingDays jaise comma separated) ----
+      assetItemIds: (values.assetItemIds || []).join(","),
       // ---- Work Information ----
       workingDays: values.workingDays.join(","),
       weeklyOff: values.weeklyOff,
@@ -866,7 +956,58 @@ export default function EmployeeRegisterWizard() {
                 />
               </div>
             </Card>
+            <Card className="space-y-4 p-4 sm:p-6">
+              <h3 className="dark:text-dark-50 border-primary text-primary w-52 border-b-4 text-lg font-bold tracking-wide lg:text-lg">
+                Nominee Information
+              </h3>
 
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Input
+                  {...register("nomineeName", {
+                    required: "Nominee name is required",
+                  })}
+                  label="Nominee Name"
+                  placeholder="Enter nominee name"
+                  error={errors.nomineeName?.message}
+                />
+
+                <Input
+                  {...register("nomineeMobile", {
+                    required: "Nominee mobile number is required",
+                    pattern: {
+                      value: /^[0-9]{10}$/,
+                      message: "Mobile number must be 10 digits",
+                    },
+                  })}
+                  label="Nominee Mobile No"
+                  placeholder="Enter nominee mobile number"
+                  error={errors.nomineeMobile?.message}
+                />
+
+                <Input
+                  {...register("nomineeEmail", {
+                    pattern: {
+                      value: /^\S+@\S+\.\S+$/,
+                      message: "Enter a valid email",
+                    },
+                  })}
+                  label="Nominee Email"
+                  type="email"
+                  placeholder="Enter nominee email"
+                  error={errors.nomineeEmail?.message}
+                />
+
+                <Input
+                  {...register("nomineeAddress", {
+                    required: "Nominee address is required",
+                  })}
+                  label="Nominee Address"
+                  placeholder="Enter nominee address"
+                  className="sm:col-span-2 lg:col-span-3"
+                  error={errors.nomineeAddress?.message}
+                />
+              </div>
+            </Card>
             <div className="flex justify-end gap-3 pt-2">
               <Button
                 type="button"
@@ -1253,9 +1394,79 @@ export default function EmployeeRegisterWizard() {
                   label="Notice Period"
                   placeholder="e.g. 30 days"
                 />
+                <Controller
+                  control={control}
+                  name="assetItemIds"
+                  render={({ field: { value, onChange } }) => (
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">
+                        Select Asstes
+                      </label>
+                      <MultiSelect
+                        data={assetOptions}
+                        displayField="name"
+                        searchFields={["name"]}
+                        placeholder="Select asset items"
+                        value={assetOptions.filter((o) =>
+                          (value || []).includes(o.id),
+                        )}
+                        onChange={(selected) =>
+                          onChange(selected.map((s) => s.id))
+                        }
+                      />
+                    </div>
+                  )}
+                />
               </div>
             </Card>
+            <Card className="space-y-4 p-4 sm:p-6">
+              <h3 className="dark:text-dark-50 border-primary text-primary w-36 border-b-4 text-lg font-bold tracking-wide lg:text-lg">
+                Bank Details
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Input
+                  {...register("bankHolderName")}
+                  label="Account Holder Name"
+                  placeholder="Enter account holder name"
+                />
+                <Input
+                  {...register("bankName")}
+                  label="Bank Name"
+                  placeholder="Enter bank name"
+                />
+                <Input
+                  {...register("bankAccountNo", {
+                    required: "Account number is required",
+                    pattern: {
+                      value: /^[0-9]{9,18}$/,
+                      message: "Account number must be 9 to 18 digits",
+                    },
+                  })}
+                  label="Account Number"
+                  placeholder="Enter account number"
+                  error={errors.bankAccountNo?.message}
+                />
 
+                <Input
+                  {...register("ifscCode", {
+                    required: "IFSC code is required",
+                    setValueAs: (v) => String(v || "").toUpperCase(),
+                    pattern: {
+                      value: /^[A-Z]{4}0[A-Z0-9]{6}$/,
+                      message: "Enter a valid IFSC code (e.g. SBIN0001234)",
+                    },
+                  })}
+                  label="IFSC Code"
+                  placeholder="e.g. SBIN0001234"
+                  error={errors.ifscCode?.message}
+                />
+                <Input
+                  {...register("bankBranchName")}
+                  label="Branch Name"
+                  placeholder="Enter branch name"
+                />
+              </div>
+            </Card>
             <div className="flex justify-between gap-3 pt-2">
               <Button variant="outlined" onClick={() => setStep(3)}>
                 <ChevronLeftIcon className="size-4" /> Back

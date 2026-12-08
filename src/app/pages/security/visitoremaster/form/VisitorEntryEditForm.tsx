@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { Page } from "@/components/shared/Page";
 import { DatePicker } from "@/components/shared/form/Datepicker";
-import { Listbox } from "@/components/shared/form/StyledListbox";
+import { Combobox } from "@/components/shared/form/StyledCombobox";
 import { PhotoUpload } from "@/components/shared/form/PhotoUpload";
 import { Button, Card, Input, Switch } from "@/components/ui";
 import { Get, Put, toasterrormsg, toastsuccessmsg } from "@/ApiHelper";
@@ -56,7 +56,8 @@ export default function VisitorEntryEditForm() {
   const [selectedStateCode, setSelectedStateCode] = useState("");
 
   const countryOptions = useMemo(
-    () => Country.getAllCountries().map((c) => ({ id: c.isoCode, label: c.name })),
+    () =>
+      Country.getAllCountries().map((c) => ({ id: c.isoCode, label: c.name })),
     [],
   );
 
@@ -70,10 +71,12 @@ export default function VisitorEntryEditForm() {
 
   const cityOptions = useMemo(() => {
     if (!selectedCountryCode || !selectedStateCode) return [];
-    return City.getCitiesOfState(selectedCountryCode, selectedStateCode).map((c) => ({
-      id: c.name,
-      label: c.name,
-    }));
+    return City.getCitiesOfState(selectedCountryCode, selectedStateCode).map(
+      (c) => ({
+        id: c.name,
+        label: c.name,
+      }),
+    );
   }, [selectedCountryCode, selectedStateCode]);
 
   // ---- Existing entry fetch karo (edit ke liye prefill) ----
@@ -82,7 +85,11 @@ export default function VisitorEntryEditForm() {
     (async () => {
       setLoading(true);
       try {
-        const response = await Get(`employee/security/visitorentry/${id}`, {}, false);
+        const response = await Get(
+          `employee/security/visitorentry/${id}`,
+          {},
+          false,
+        );
         if (response.data?.success) {
           const api = response.data.data;
           reset({
@@ -93,19 +100,23 @@ export default function VisitorEntryEditForm() {
 
           // country/state dropdown chain ko sync karo taaki state/city list turant dikhe
           if (api.country) {
-            const countryMatch = Country.getAllCountries().find((c) => c.name === api.country);
+            const countryMatch = Country.getAllCountries().find(
+              (c) => c.name === api.country,
+            );
             if (countryMatch) {
               setSelectedCountryCode(countryMatch.isoCode);
               if (api.state) {
-                const stateMatch = State.getStatesOfCountry(countryMatch.isoCode).find(
-                  (s) => s.name === api.state,
-                );
+                const stateMatch = State.getStatesOfCountry(
+                  countryMatch.isoCode,
+                ).find((s) => s.name === api.state);
                 if (stateMatch) setSelectedStateCode(stateMatch.isoCode);
               }
             }
           }
         } else {
-          toasterrormsg(response.data?.message || "Failed to load visitor entry.");
+          toasterrormsg(
+            response.data?.message || "Failed to load visitor entry.",
+          );
           navigate("/visitoremaster/visitore-entry");
         }
       } catch (error) {
@@ -170,12 +181,20 @@ export default function VisitorEntryEditForm() {
     });
 
     try {
-      const response = await Put(`employee/security/visitorentry/update/${id}`, formData, true);
+      const response = await Put(
+        `employee/security/visitorentry/update/${id}`,
+        formData,
+        true,
+      );
       if (response.data?.success) {
-        toastsuccessmsg(response.data?.message || "Visitor entry updated successfully.");
+        toastsuccessmsg(
+          response.data?.message || "Visitor entry updated successfully.",
+        );
         navigate("/visitoremaster/visitore-entry");
       } else {
-        toasterrormsg(response.data?.message || "Failed to update visitor entry.");
+        toasterrormsg(
+          response.data?.message || "Failed to update visitor entry.",
+        );
       }
     } catch (error) {
       toasterrormsg("Something went wrong while updating the visitor entry.");
@@ -200,7 +219,9 @@ export default function VisitorEntryEditForm() {
         </div>
 
         {loading ? (
-          <Card className="p-6 text-center text-sm text-gray-500">Loading visitor entry...</Card>
+          <Card className="p-6 text-center text-sm text-gray-500">
+            Loading visitor entry...
+          </Card>
         ) : (
           <div className="space-y-6">
             <Card className="space-y-4 p-4 sm:p-6">
@@ -209,7 +230,9 @@ export default function VisitorEntryEditForm() {
               </h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Input
-                  {...register("fullName", { required: "Full name is required" })}
+                  {...register("fullName", {
+                    required: "Full name is required",
+                  })}
                   label="Full Name"
                   placeholder="Enter full name"
                   error={errors.fullName?.message}
@@ -219,26 +242,42 @@ export default function VisitorEntryEditForm() {
                   name="gender"
                   rules={{ required: "Gender is required" }}
                   render={({ field: { value, onChange, ...rest } }) => (
-                    <Listbox
+                    <Combobox
                       data={genderOptions}
-                      value={genderOptions.find((item) => item.id === value) || null}
-                      onChange={(item) => onChange(item.id)}
+                      value={
+                        genderOptions.find((item) => item.id === value) || null
+                      }
+                      onChange={(item: { id: string; label: string } | null) =>
+                        onChange(item?.id)
+                      }
                       label="Gender"
                       placeholder="Select gender"
                       displayField="label"
+                      searchFields={["label"]}
                       error={errors.gender?.message}
                       {...rest}
                     />
                   )}
                 />
                 <Input
-                  {...register("mobileNumber", { required: "Mobile number is required" })}
+                  {...register("mobileNumber", {
+                    required: "Mobile number is required",
+                  })}
                   label="Mobile Number"
                   placeholder="Enter mobile number"
                   error={errors.mobileNumber?.message}
                 />
-                <Input {...register("email")} label="Email" type="email" placeholder="Enter email" />
-                <Input {...register("company")} label="Company" placeholder="Enter company name" />
+                <Input
+                  {...register("email")}
+                  label="Email"
+                  type="email"
+                  placeholder="Enter email"
+                />
+                <Input
+                  {...register("company")}
+                  label="Company"
+                  placeholder="Enter company name"
+                />
                 <Input
                   {...register("address")}
                   label="Address"
@@ -250,19 +289,27 @@ export default function VisitorEntryEditForm() {
                   control={control}
                   name="country"
                   render={({ field: { value, onChange, ...rest } }) => (
-                    <Listbox
+                    <Combobox
                       data={countryOptions}
-                      value={countryOptions.find((item) => item.label === value) || null}
-                      onChange={(item) => {
-                        onChange(item.label);
-                        setSelectedCountryCode(item.id);
-                        setValue("state", "");
-                        setValue("city", "");
-                        setSelectedStateCode("");
+                      value={
+                        countryOptions.find((item) => item.label === value) ||
+                        null
+                      }
+                      onChange={(
+                        item: { id: string; label: string } | null,
+                      ) => {
+                        if (item) {
+                          onChange(item.label);
+                          setSelectedCountryCode(item.id);
+                          setValue("state", "");
+                          setValue("city", "");
+                          setSelectedStateCode("");
+                        }
                       }}
                       label="Country"
                       placeholder="Select country"
                       displayField="label"
+                      searchFields={["label"]}
                       {...rest}
                     />
                   )}
@@ -272,40 +319,62 @@ export default function VisitorEntryEditForm() {
                   control={control}
                   name="state"
                   render={({ field: { value, onChange, ...rest } }) => (
-                    <Listbox
+                    <Combobox
                       data={stateOptions}
-                      value={stateOptions.find((item) => item.label === value) || null}
-                      onChange={(item) => {
-                        onChange(item.label);
-                        setSelectedStateCode(item.id);
-                        setValue("city", "");
+                      value={
+                        stateOptions.find((item) => item.label === value) ||
+                        null
+                      }
+                      onChange={(
+                        item: { id: string; label: string } | null,
+                      ) => {
+                        if (item) {
+                          onChange(item.label);
+                          setSelectedStateCode(item.id);
+                          setValue("city", "");
+                        }
                       }}
                       label="State"
-                      placeholder={selectedCountryCode ? "Select state" : "Select country first"}
+                      placeholder={
+                        selectedCountryCode
+                          ? "Select state"
+                          : "Select country first"
+                      }
                       displayField="label"
+                      searchFields={["label"]}
                       disabled={!selectedCountryCode}
                       {...rest}
                     />
                   )}
                 />
-
                 <Controller
                   control={control}
                   name="city"
                   render={({ field: { value, onChange, ...rest } }) => (
-                    <Listbox
+                    <Combobox
                       data={cityOptions}
-                      value={cityOptions.find((item) => item.label === value) || null}
-                      onChange={(item) => onChange(item.label)}
+                      value={
+                        cityOptions.find((item) => item.label === value) || null
+                      }
+                      onChange={(item: { id: string; label: string } | null) =>
+                        onChange(item?.label)
+                      }
                       label="City"
-                      placeholder={selectedStateCode ? "Select city" : "Select state first"}
+                      placeholder={
+                        selectedStateCode ? "Select city" : "Select state first"
+                      }
                       displayField="label"
+                      searchFields={["label"]}
                       disabled={!selectedStateCode}
                       {...rest}
                     />
                   )}
                 />
-                <Input {...register("pincode")} label="Pincode" placeholder="Enter pincode" />
+                <Input
+                  {...register("pincode")}
+                  label="Pincode"
+                  placeholder="Enter pincode"
+                />
               </div>
             </Card>
 
@@ -319,20 +388,28 @@ export default function VisitorEntryEditForm() {
                   name="idProofType"
                   rules={{ required: "ID proof type is required" }}
                   render={({ field: { value, onChange, ...rest } }) => (
-                    <Listbox
+                    <Combobox
                       data={idProofTypeOptions}
-                      value={idProofTypeOptions.find((item) => item.id === value) || null}
-                      onChange={(item) => onChange(item.id)}
+                      value={
+                        idProofTypeOptions.find((item) => item.id === value) ||
+                        null
+                      }
+                      onChange={(item: { id: string; label: string } | null) =>
+                        onChange(item?.id)
+                      }
                       label="ID Proof Type"
                       placeholder="Select ID proof"
                       displayField="label"
+                      searchFields={["label"]}
                       error={errors.idProofType?.message}
                       {...rest}
                     />
                   )}
                 />
                 <Input
-                  {...register("idProofNumber", { required: "ID proof number is required" })}
+                  {...register("idProofNumber", {
+                    required: "ID proof number is required",
+                  })}
                   label="ID Proof Number"
                   placeholder="Enter ID number"
                   error={errors.idProofNumber?.message}
@@ -343,14 +420,22 @@ export default function VisitorEntryEditForm() {
                   control={control}
                   name="idFrontPhoto"
                   render={({ field: { value, onChange } }) => (
-                    <PhotoUpload label="ID Front Photo" value={value} onChange={onChange} />
+                    <PhotoUpload
+                      label="ID Front Photo"
+                      value={value}
+                      onChange={onChange}
+                    />
                   )}
                 />
                 <Controller
                   control={control}
                   name="idBackPhoto"
                   render={({ field: { value, onChange } }) => (
-                    <PhotoUpload label="ID Back Photo" value={value} onChange={onChange} />
+                    <PhotoUpload
+                      label="ID Back Photo"
+                      value={value}
+                      onChange={onChange}
+                    />
                   )}
                 />
               </div>
@@ -385,7 +470,12 @@ export default function VisitorEntryEditForm() {
                       placeholder="Choose time..."
                       value={value}
                       onChange={(_dates, timeStr) => onChange(timeStr)}
-                      options={{ enableTime: true, noCalendar: true, dateFormat: "H:i", time_24hr: true }}
+                      options={{
+                        enableTime: true,
+                        noCalendar: true,
+                        dateFormat: "H:i",
+                        time_24hr: true,
+                      }}
                       error={errors.entryTime?.message}
                     />
                   )}
@@ -399,7 +489,12 @@ export default function VisitorEntryEditForm() {
                       placeholder="Choose time..."
                       value={value}
                       onChange={(_dates, timeStr) => onChange(timeStr)}
-                      options={{ enableTime: true, noCalendar: true, dateFormat: "H:i", time_24hr: true }}
+                      options={{
+                        enableTime: true,
+                        noCalendar: true,
+                        dateFormat: "H:i",
+                        time_24hr: true,
+                      }}
                     />
                   )}
                 />
@@ -409,15 +504,29 @@ export default function VisitorEntryEditForm() {
                   placeholder="Enter visit purpose"
                   error={errors.purpose?.message}
                 />
-                <Input {...register("department")} label="Department" placeholder="Enter department" />
                 <Input
-                  {...register("personToMeet", { required: "Person to meet is required" })}
+                  {...register("department")}
+                  label="Department"
+                  placeholder="Enter department"
+                />
+                <Input
+                  {...register("personToMeet", {
+                    required: "Person to meet is required",
+                  })}
                   label="Person to Meet"
                   placeholder="Enter employee name"
                   error={errors.personToMeet?.message}
                 />
-                <Input {...register("employeeId")} label="Employee ID" placeholder="Enter employee ID" />
-                <Input {...register("duration")} label="Duration" placeholder="e.g. 1 hour" />
+                <Input
+                  {...register("employeeId")}
+                  label="Employee ID"
+                  placeholder="Enter employee ID"
+                />
+                <Input
+                  {...register("duration")}
+                  label="Duration"
+                  placeholder="e.g. 1 hour"
+                />
               </div>
             </Card>
 
@@ -426,10 +535,26 @@ export default function VisitorEntryEditForm() {
                 Visitor Information
               </h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <Input {...register("numberOfPersons")} label="Number of Persons" type="number" />
-                <Input {...register("adultCount")} label="Adult Count" type="number" />
-                <Input {...register("childCount")} label="Child Count" type="number" />
-                <Input {...register("accompanyingPerson")} label="Accompanying Person" placeholder="Enter name" />
+                <Input
+                  {...register("numberOfPersons")}
+                  label="Number of Persons"
+                  type="number"
+                />
+                <Input
+                  {...register("adultCount")}
+                  label="Adult Count"
+                  type="number"
+                />
+                <Input
+                  {...register("childCount")}
+                  label="Child Count"
+                  type="number"
+                />
+                <Input
+                  {...register("accompanyingPerson")}
+                  label="Accompanying Person"
+                  placeholder="Enter name"
+                />
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Controller
@@ -437,19 +562,31 @@ export default function VisitorEntryEditForm() {
                   name="vehicleAvailable"
                   render={({ field: { value, onChange } }) => (
                     <div className="flex items-end pb-2">
-                      <Switch checked={value} onChange={(e) => onChange(e.target.checked)} label="Vehicle Available" />
+                      <Switch
+                        checked={value}
+                        onChange={(e) => onChange(e.target.checked)}
+                        label="Vehicle Available"
+                      />
                     </div>
                   )}
                 />
                 {vehicleAvailable && (
-                  <Input {...register("vehicleNumber")} label="Vehicle Number" placeholder="Enter vehicle number" />
+                  <Input
+                    {...register("vehicleNumber")}
+                    label="Vehicle Number"
+                    placeholder="Enter vehicle number"
+                  />
                 )}
                 <Controller
                   control={control}
                   name="previousVisit"
                   render={({ field: { value, onChange } }) => (
                     <div className="flex items-end pb-2">
-                      <Switch checked={value} onChange={(e) => onChange(e.target.checked)} label="Previous Visit" />
+                      <Switch
+                        checked={value}
+                        onChange={(e) => onChange(e.target.checked)}
+                        label="Previous Visit"
+                      />
                     </div>
                   )}
                 />
@@ -458,7 +595,11 @@ export default function VisitorEntryEditForm() {
                   name="frequentVisitor"
                   render={({ field: { value, onChange } }) => (
                     <div className="flex items-end pb-2">
-                      <Switch checked={value} onChange={(e) => onChange(e.target.checked)} label="Frequent Visitor" />
+                      <Switch
+                        checked={value}
+                        onChange={(e) => onChange(e.target.checked)}
+                        label="Frequent Visitor"
+                      />
                     </div>
                   )}
                 />
@@ -474,22 +615,47 @@ export default function VisitorEntryEditForm() {
                   control={control}
                   name="gate"
                   render={({ field: { value, onChange, ...rest } }) => (
-                    <Listbox
+                    <Combobox
                       data={gateOptions}
-                      value={gateOptions.find((item) => item.id === value) || null}
-                      onChange={(item) => onChange(item.id)}
+                      value={
+                        gateOptions.find((item) => item.id === value) || null
+                      }
+                      onChange={(item: { id: string; label: string } | null) =>
+                        onChange(item?.id)
+                      }
                       label="Gate"
                       placeholder="Select gate"
                       displayField="label"
+                      searchFields={["label"]}
                       {...rest}
                     />
                   )}
                 />
-                <Input {...register("securityGuard")} label="Security Guard" placeholder="Enter guard name" />
-                <Input {...register("mobileCount")} label="Mobile Count" type="number" />
-                <Input {...register("allowedAreas")} label="Allowed Areas" placeholder="Enter allowed areas" />
-                <Input {...register("restrictedAreas")} label="Restricted Areas" placeholder="Enter restricted areas" />
-                <Input {...register("otherItems")} label="Other Items" placeholder="Enter other items" />
+                <Input
+                  {...register("securityGuard")}
+                  label="Security Guard"
+                  placeholder="Enter guard name"
+                />
+                <Input
+                  {...register("mobileCount")}
+                  label="Mobile Count"
+                  type="number"
+                />
+                <Input
+                  {...register("allowedAreas")}
+                  label="Allowed Areas"
+                  placeholder="Enter allowed areas"
+                />
+                <Input
+                  {...register("restrictedAreas")}
+                  label="Restricted Areas"
+                  placeholder="Enter restricted areas"
+                />
+                <Input
+                  {...register("otherItems")}
+                  label="Other Items"
+                  placeholder="Enter other items"
+                />
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Controller
@@ -497,7 +663,11 @@ export default function VisitorEntryEditForm() {
                   name="bagChecked"
                   render={({ field: { value, onChange } }) => (
                     <div className="flex items-end pb-2">
-                      <Switch checked={value} onChange={(e) => onChange(e.target.checked)} label="Bag Checked" />
+                      <Switch
+                        checked={value}
+                        onChange={(e) => onChange(e.target.checked)}
+                        label="Bag Checked"
+                      />
                     </div>
                   )}
                 />
@@ -506,7 +676,11 @@ export default function VisitorEntryEditForm() {
                   name="laptop"
                   render={({ field: { value, onChange } }) => (
                     <div className="flex items-end pb-2">
-                      <Switch checked={value} onChange={(e) => onChange(e.target.checked)} label="Laptop" />
+                      <Switch
+                        checked={value}
+                        onChange={(e) => onChange(e.target.checked)}
+                        label="Laptop"
+                      />
                     </div>
                   )}
                 />
@@ -515,7 +689,11 @@ export default function VisitorEntryEditForm() {
                   name="camera"
                   render={({ field: { value, onChange } }) => (
                     <div className="flex items-end pb-2">
-                      <Switch checked={value} onChange={(e) => onChange(e.target.checked)} label="Camera" />
+                      <Switch
+                        checked={value}
+                        onChange={(e) => onChange(e.target.checked)}
+                        label="Camera"
+                      />
                     </div>
                   )}
                 />
@@ -524,24 +702,33 @@ export default function VisitorEntryEditForm() {
                 control={control}
                 name="visitorPhoto"
                 rules={{
-                    validate: (value) => (value ? true : "Visitor photo is required"),
+                  validate: (value) =>
+                    value ? true : "Visitor photo is required",
                 }}
                 render={({ field: { value, onChange } }) => (
-                    <PhotoUpload
+                  <PhotoUpload
                     label="Visitor Photo"
                     value={value}
                     onChange={onChange}
                     error={errors.visitorPhoto?.message as string | undefined}
-                    />
+                  />
                 )}
-                />
+              />
             </Card>
 
             <div className="flex justify-end gap-3 pt-2">
-              <Button type="button" onClick={() => navigate("/visitoremaster/visitore-entry")}>
+              <Button
+                type="button"
+                onClick={() => navigate("/visitoremaster/visitore-entry")}
+              >
                 Cancel
               </Button>
-              <Button type="button" color="primary" disabled={saving} onClick={handleSave}>
+              <Button
+                type="button"
+                color="primary"
+                disabled={saving}
+                onClick={handleSave}
+              >
                 {saving ? "Saving..." : "Save Changes"}
               </Button>
             </div>

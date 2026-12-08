@@ -32,7 +32,7 @@ import {
 } from "./constants";
 
 import { emptyEmployee, EmployeeEntry } from "../data";
-
+import { MultiSelect } from "@/components/shared/form/MultiSelect";
 // ----------------------------------------------------------------------
 // NOTE: `employeePhoto?: File | string | null` must also be added to the
 // shared `EmployeeEntry` interface and `emptyEmployee()` in "../data".
@@ -53,6 +53,9 @@ const STEP1_REQUIRED_FIELDS = [
   "gender",
   "maritalStatus",
   "personalMobileNo",
+  "nomineeName",
+  "nomineeMobile",
+  "nomineeAddress",
 ] as const;
 
 const STEP3_REQUIRED_FIELDS = [
@@ -68,6 +71,8 @@ const STEP4_REQUIRED_FIELDS = [
   "employeeType",
   "designation",
   "employeeStatus",
+  "bankAccountNo",
+  "ifscCode",
 ] as const;
 
 const STEP5_REQUIRED_FIELDS = [
@@ -171,7 +176,24 @@ export default function EmployeeEditForm() {
   // Employee photo preview (handles both a freshly selected File and an
   // existing string URL coming back from the API)
   // --------------------------------------------------------------------
+  const [assetOptions, setAssetOptions] = useState<
+    { id: string; name: string }[]
+  >([]);
 
+  useEffect(() => {
+    Get("employee/asset-item/list", {}, false)
+      .then((res: any) => {
+        if (res?.data?.success) {
+          setAssetOptions(
+            (res.data.data || []).map((i: any) => ({
+              id: String(i.itemId),
+              name: `${i.itemName} (${i.itemCode})`,
+            })),
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [employeePhotoPreview, setEmployeePhotoPreview] = useState<
     string | null
   >(null);
@@ -294,6 +316,24 @@ export default function EmployeeEditForm() {
               typeof api.workingDays === "string" && api.workingDays
                 ? api.workingDays.split(",")
                 : api.workingDays || [],
+
+            // Bank details (null aaye to "" taaki inputs controlled rahein)
+            bankHolderName: api.bankHolderName ?? "",
+            bankName: api.bankName ?? "",
+            bankAccountNo: api.bankAccountNo ?? "",
+            ifscCode: api.ifscCode ?? "",
+            bankBranchName: api.bankBranchName ?? "",
+
+            // Assets: "1,5,9" -> ["1","5","9"]
+            assetItemIds:
+              typeof api.assetItemIds === "string" && api.assetItemIds
+                ? api.assetItemIds.split(",")
+                : [],
+            // Nominee details (null aaye to "" taaki inputs controlled rahein)
+            nomineeName: api.nomineeName ?? "",
+            nomineeMobile: api.nomineeMobile ?? "",
+            nomineeEmail: api.nomineeEmail ?? "",
+            nomineeAddress: api.nomineeAddress ?? "",
           });
 
           // --------------------------------------------------------------
@@ -667,7 +707,11 @@ export default function EmployeeEditForm() {
 
         personalMobileNo: values.personalMobileNo,
         personalEmail: values.personalEmail,
-
+        // ---- Nominee Information ----
+        nomineeName: values.nomineeName,
+        nomineeMobile: values.nomineeMobile,
+        nomineeEmail: values.nomineeEmail,
+        nomineeAddress: values.nomineeAddress,
         // ----------------------------------------------------------
         // KYC
         // ----------------------------------------------------------
@@ -741,7 +785,15 @@ export default function EmployeeEditForm() {
         employeeStatus: values.employeeStatus,
 
         noticePeriod: values.noticePeriod,
+        // ---- Bank Details ----
+        bankHolderName: values.bankHolderName,
+        bankName: values.bankName,
+        bankAccountNo: values.bankAccountNo,
+        ifscCode: values.ifscCode,
+        bankBranchName: values.bankBranchName,
 
+        // ---- Assets (comma separated) ----
+        assetItemIds: (values.assetItemIds || []).join(","),
         // ----------------------------------------------------------
         // Work Information
         // ----------------------------------------------------------
@@ -994,9 +1046,61 @@ export default function EmployeeEditForm() {
                       type="email"
                       placeholder="Enter personal email"
                     />
+                   
                   </div>
                 </Card>
+                <Card className="space-y-4 p-4 sm:p-6">
+                  <h3 className="dark:text-dark-50 border-primary text-primary w-52 border-b-4 text-lg font-bold tracking-wide lg:text-lg">
+                    Nominee Information
+                  </h3>
 
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <Input
+                      {...register("nomineeName", {
+                        required: "Nominee name is required",
+                      })}
+                      label="Nominee Name"
+                      placeholder="Enter nominee name"
+                      error={errors.nomineeName?.message}
+                    />
+
+                    <Input
+                      {...register("nomineeMobile", {
+                        required: "Nominee mobile number is required",
+                        pattern: {
+                          value: /^[0-9]{10}$/,
+                          message: "Mobile number must be 10 digits",
+                        },
+                      })}
+                      label="Nominee Mobile No"
+                      placeholder="Enter nominee mobile number"
+                      error={errors.nomineeMobile?.message}
+                    />
+
+                    <Input
+                      {...register("nomineeEmail", {
+                        pattern: {
+                          value: /^\S+@\S+\.\S+$/,
+                          message: "Enter a valid email",
+                        },
+                      })}
+                      label="Nominee Email"
+                      type="email"
+                      placeholder="Enter nominee email"
+                      error={errors.nomineeEmail?.message}
+                    />
+
+                    <Input
+                      {...register("nomineeAddress", {
+                        required: "Nominee address is required",
+                      })}
+                      label="Nominee Address"
+                      placeholder="Enter nominee address"
+                      className="sm:col-span-2 lg:col-span-3"
+                      error={errors.nomineeAddress?.message}
+                    />
+                  </div>
+                </Card>
                 {/* Step buttons */}
 
                 <div className="flex justify-end gap-3 pt-2">
@@ -1504,9 +1608,79 @@ export default function EmployeeEditForm() {
                       label="Notice Period"
                       placeholder="e.g. 30 days"
                     />
+                     <Controller
+                      control={control}
+                      name="assetItemIds"
+                      render={({ field: { value, onChange } }) => (
+                        <div>
+                          <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">
+                            Select Assets
+                          </label>
+                          <MultiSelect
+                            data={assetOptions}
+                            displayField="name"
+                            searchFields={["name"]}
+                            placeholder="Select asset items"
+                            value={assetOptions.filter((o) =>
+                              (value || []).includes(o.id),
+                            )}
+                            onChange={(selected) =>
+                              onChange(selected.map((s) => s.id))
+                            }
+                          />
+                        </div>
+                      )}
+                    />
                   </div>
                 </Card>
+                <Card className="space-y-4 p-4 sm:p-6">
+                  <h3 className="dark:text-dark-50 border-primary text-primary w-36 border-b-4 text-lg font-bold tracking-wide lg:text-lg">
+                    Bank Details
+                  </h3>
 
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <Input
+                      {...register("bankHolderName")}
+                      label="Account Holder Name"
+                      placeholder="Enter account holder name"
+                    />
+                    <Input
+                      {...register("bankName")}
+                      label="Bank Name"
+                      placeholder="Enter bank name"
+                    />
+                    <Input
+                      {...register("bankAccountNo", {
+                        required: "Account number is required",
+                        pattern: {
+                          value: /^[0-9]{9,18}$/,
+                          message: "Account number must be 9 to 18 digits",
+                        },
+                      })}
+                      label="Account Number"
+                      placeholder="Enter account number"
+                      error={errors.bankAccountNo?.message}
+                    />
+                    <Input
+                      {...register("ifscCode", {
+                        required: "IFSC code is required",
+                        setValueAs: (v) => String(v || "").toUpperCase(),
+                        pattern: {
+                          value: /^[A-Z]{4}0[A-Z0-9]{6}$/,
+                          message: "Enter a valid IFSC code (e.g. SBIN0001234)",
+                        },
+                      })}
+                      label="IFSC Code"
+                      placeholder="e.g. SBIN0001234"
+                      error={errors.ifscCode?.message}
+                    />
+                    <Input
+                      {...register("bankBranchName")}
+                      label="Branch Name"
+                      placeholder="Enter branch name"
+                    />
+                  </div>
+                </Card>
                 {/* Step buttons */}
 
                 <div className="flex justify-between gap-3 pt-2">

@@ -27,6 +27,9 @@ export function createColumns(): ColumnDef<EmployeeInterview>[] {
       cell: TextCell,
     },
     { id: "email", accessorKey: "email", header: "Email", cell: TextCell },
+    { id: "country", accessorKey: "country", header: "Country", cell: TextCell },
+    { id: "state", accessorKey: "state", header: "State", cell: TextCell },
+    { id: "city", accessorKey: "city", header: "City", cell: TextCell },
     { id: "address", accessorKey: "address", header: "Address", cell: TextCell },
     {
       id: "status",
@@ -42,6 +45,9 @@ export const exportColumns = [
   { key: "employeeName" as const, header: "Employee Name" },
   { key: "mobileNumber" as const, header: "Mobile No" },
   { key: "email" as const, header: "Email" },
+  { key: "country" as const, header: "Country" },
+  { key: "state" as const, header: "State" },
+  { key: "city" as const, header: "City" },
   { key: "address" as const, header: "Address" },
   { key: "statusLabel" as const, header: "Status" },
 ];
