@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { Page } from "@/components/shared/Page";
 import { DatePicker } from "@/components/shared/form/Datepicker";
-import { Listbox } from "@/components/shared/form/StyledListbox";
+import { Combobox } from "@/components/shared/form/StyledCombobox";
 import { PhotoUpload } from "@/components/shared/form/PhotoUpload";
 import { Button, Card, Input } from "@/components/ui";
 import { Get, Post, Put, toastsuccessmsg, toasterrormsg } from "@/ApiHelper";
@@ -16,7 +16,11 @@ import {
   vehicleTypeOptions,
 } from "../../../master/shared/constants";
 import { buildFormData } from "../../../master/shared/toFormData";
-import { emptyVehicle, mapApiVehicleEntryToVehicleEntry, VehicleEntry } from "../data";
+import {
+  emptyVehicle,
+  mapApiVehicleEntryToVehicleEntry,
+  VehicleEntry,
+} from "../data";
 
 export default function VehicleEntryFormPage() {
   const { id } = useParams();
@@ -40,11 +44,17 @@ export default function VehicleEntryFormPage() {
     if (!isEdit || !id) return;
     (async () => {
       try {
-        const response = await Get(`employee/security/vehicleentry/${id}`, {}, false);
+        const response = await Get(
+          `employee/security/vehicleentry/${id}`,
+          {},
+          false,
+        );
         if (response.data?.success) {
           reset(mapApiVehicleEntryToVehicleEntry(response.data.data));
         } else {
-          toasterrormsg(response.data?.message || "Failed to fetch vehicle entry.");
+          toasterrormsg(
+            response.data?.message || "Failed to fetch vehicle entry.",
+          );
         }
       } catch (error) {
         toasterrormsg("Something went wrong while fetching the vehicle entry.");
@@ -79,20 +89,36 @@ export default function VehicleEntryFormPage() {
     try {
       if (isEdit && id) {
         formData.append("vehicleEntryId", id);
-        const response = await Put("employee/security/vehicleentry/update", formData, true);
+        const response = await Put(
+          "employee/security/vehicleentry/update",
+          formData,
+          true,
+        );
         if (response.data?.success) {
-          toastsuccessmsg(response.data?.message || "Vehicle entry updated successfully.");
+          toastsuccessmsg(
+            response.data?.message || "Vehicle entry updated successfully.",
+          );
           navigate("/vehiclemaster/vehicle-entry");
         } else {
-          toasterrormsg(response.data?.message || "Failed to update vehicle entry.");
+          toasterrormsg(
+            response.data?.message || "Failed to update vehicle entry.",
+          );
         }
       } else {
-        const response = await Post("employee/security/vehicleentry/create", formData, true);
+        const response = await Post(
+          "employee/security/vehicleentry/create",
+          formData,
+          true,
+        );
         if (response.data?.success) {
-          toastsuccessmsg(response.data?.message || "Vehicle entry created successfully.");
+          toastsuccessmsg(
+            response.data?.message || "Vehicle entry created successfully.",
+          );
           navigate("/vehiclemaster/vehicle-entry");
         } else {
-          toasterrormsg(response.data?.message || "Failed to create vehicle entry.");
+          toasterrormsg(
+            response.data?.message || "Failed to create vehicle entry.",
+          );
         }
       }
     } catch (error) {
@@ -106,7 +132,7 @@ export default function VehicleEntryFormPage() {
     <Page title={isEdit ? "Edit Vehicle Entry" : "New Vehicle Entry"}>
       <div className="transition-content w-full px-(--margin-x) pb-8">
         <div className="flex items-center justify-between py-5 lg:py-6">
-          <h2 className="dark:text-dark-50 border-b-4 border-primary text-xl font-bold tracking-wide text-primary lg:text-2xl">
+          <h2 className="dark:text-dark-50 border-primary text-primary border-b-4 text-xl font-bold tracking-wide lg:text-2xl">
             {isEdit ? "Edit Vehicle Entry" : "New Vehicle Entry"}
           </h2>
           <Link to="/vehiclemaster/vehicle-entry">
@@ -164,16 +190,17 @@ export default function VehicleEntryFormPage() {
                   name="vehicleType"
                   rules={{ required: "Vehicle type is required" }}
                   render={({ field: { value, onChange, ...rest } }) => (
-                    <Listbox
+                    <Combobox
                       data={vehicleTypeOptions}
                       value={
                         vehicleTypeOptions.find((item) => item.id === value) ||
                         null
                       }
-                      onChange={(item) => onChange(item.id)}
+                      onChange={(item: any) => onChange(item?.id)}
                       label="Vehicle Type"
                       placeholder="Select type"
                       displayField="label"
+                      searchFields={["label"]} // Combobox mein search ke liye ye zaroori hai
                       error={errors.vehicleType?.message}
                       {...rest}
                     />
@@ -195,17 +222,17 @@ export default function VehicleEntryFormPage() {
                   control={control}
                   name="vehicleBrand"
                   render={({ field: { value, onChange, ...rest } }) => (
-                    <Listbox
+                    <Combobox
                       data={vehicleBrandOptions}
                       value={
-                        vehicleBrandOptions.find(
-                          (item) => item.id === value,
-                        ) || null
+                        vehicleBrandOptions.find((item) => item.id === value) ||
+                        null
                       }
-                      onChange={(item) => onChange(item.id)}
+                      onChange={(item: any) => onChange(item?.id)}
                       label="Vehicle Brand"
                       placeholder="Select brand"
                       displayField="label"
+                      searchFields={["label"]} // Search enable karne ke liye
                       {...rest}
                     />
                   )}
@@ -283,15 +310,16 @@ export default function VehicleEntryFormPage() {
                   control={control}
                   name="gateNumber"
                   render={({ field: { value, onChange, ...rest } }) => (
-                    <Listbox
+                    <Combobox
                       data={gateOptions}
                       value={
                         gateOptions.find((item) => item.id === value) || null
                       }
-                      onChange={(item) => onChange(item.id)}
+                      onChange={(item: any) => onChange(item?.id)}
                       label="Gate Number"
                       placeholder="Select gate"
                       displayField="label"
+                      searchFields={["label"]}
                       {...rest}
                     />
                   )}
@@ -318,7 +346,7 @@ export default function VehicleEntryFormPage() {
                   name="status"
                   rules={{ required: "Status is required" }}
                   render={({ field: { value, onChange, ...rest } }) => (
-                    <Listbox
+                    <Combobox
                       data={entryStatusOptions.filter(
                         (item) => item.id !== "OUT",
                       )}
@@ -326,10 +354,11 @@ export default function VehicleEntryFormPage() {
                         entryStatusOptions.find((item) => item.id === value) ||
                         null
                       }
-                      onChange={(item) => onChange(item.id)}
+                      onChange={(item: any) => onChange(item?.id)}
                       label="Status"
                       placeholder="Select status"
                       displayField="label"
+                      searchFields={["label"]}
                       error={errors.status?.message}
                       {...rest}
                     />
@@ -393,8 +422,16 @@ export default function VehicleEntryFormPage() {
               >
                 Cancel
               </Button>
-              <Button type="submit" color="primary" disabled={submitting || loading}>
-                {submitting ? "Saving..." : isEdit ? "Update Entry" : "Save Entry"}
+              <Button
+                type="submit"
+                color="primary"
+                disabled={submitting || loading}
+              >
+                {submitting
+                  ? "Saving..."
+                  : isEdit
+                    ? "Update Entry"
+                    : "Save Entry"}
               </Button>
             </div>
           </div>

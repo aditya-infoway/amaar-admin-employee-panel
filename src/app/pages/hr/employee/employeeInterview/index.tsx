@@ -90,59 +90,81 @@ export default function EmployeeInterviewPage() {
     statusLabel: getStatusLabel(row.status),
   }));
 
+
+  // ---- FormData builder (resume file ke liye multipart) ----
+  const buildFormData = (item: EmployeeInterview, isEditing: boolean) => {
+    const fd = new FormData();
+
+    fd.append("employeeName", item.employeeName);
+    fd.append("mobileNumber", item.mobileNumber);
+    fd.append("email", item.email);
+    fd.append("address", item.address);
+    fd.append("country", item.country);
+    fd.append("state", item.state);
+    fd.append("city", item.city);
+    fd.append("status", item.status);
+
+    if (isEditing) {
+      fd.append("employeeInterviewId", String(Number(item.id)));
+    } else {
+      // createdBy / createdType login type ke hisaab se
+      const employeeId = localStorage.getItem("employeeId");
+      const roleName = localStorage.getItem("roleName");
+      const companyId = localStorage.getItem("companyId");
+
+      if (employeeId) {
+        fd.append("createdBy", String(Number(employeeId)));
+        fd.append("createdType", roleName || "Employee");
+      } else {
+        fd.append("createdBy", String(Number(companyId)));
+        fd.append("createdType", "Super Admin");
+      }
+    }
+
+    // nayi file -> bhejo, edit me Remove dabaya -> flag, string (purani file) -> skip
+    if (item.resume instanceof File) {
+      fd.append("resume", item.resume);
+    } else if (item.resume === null && isEditing) {
+      fd.append("removeResume", "1");
+    }
+
+    return fd;
+  };
+
   // ---- Save (create or update) ----
   const handleSave = async (item: EmployeeInterview) => {
-    const payload: any = {
-      employeeName: item.employeeName,
-      mobileNumber: item.mobileNumber,
-      email: item.email,
-      address: item.address,
-      status: item.status,
-    };
+    const isEditing = Boolean(item.id);
+    const formData = buildFormData(item, isEditing);
 
     try {
-      if (item.id) {
-        const response = await Put(
-          `${BASE}/update`,
-          { employeeInterviewId: Number(item.id), ...payload },
-          false,
+      const response = isEditing
+        ? await Put(`${BASE}/update`, formData, true)
+        : await Post(`${BASE}/create`, formData, true);
+
+      if (response.data?.success) {
+        toastsuccessmsg(
+          response.data?.message ||
+            (isEditing
+              ? "Interview updated successfully."
+              : "Interview created successfully."),
         );
-        if (response.data?.success) {
-          toastsuccessmsg(
-            response.data?.message || "Interview updated successfully.",
-          );
-          fetchList();
-        } else {
-          toasterrormsg(response.data?.message || "Failed to update interview.");
-        }
+        fetchList();
       } else {
-        // createdBy / createdType login type ke hisaab se
-        const employeeId = localStorage.getItem("employeeId");
-        const roleName = localStorage.getItem("roleName");
-        const companyId = localStorage.getItem("companyId");
-
-        if (employeeId) {
-          payload.createdBy = Number(employeeId);
-          payload.createdType = roleName || "Employee";
-        } else {
-          payload.createdBy = Number(companyId);
-          payload.createdType = "Super Admin";
-        }
-
-        const response = await Post(`${BASE}/create`, payload, false);
-        if (response.data?.success) {
-          toastsuccessmsg(
-            response.data?.message || "Interview created successfully.",
-          );
-          fetchList();
-        } else {
-          toasterrormsg(response.data?.message || "Failed to create interview.");
-        }
+        toasterrormsg(
+          response.data?.message ||
+            (isEditing
+              ? "Failed to update interview."
+              : "Failed to create interview."),
+        );
       }
     } catch (error) {
       toasterrormsg("Something went wrong while saving the interview.");
     }
   };
+
+
+
+
 
   const handleDeleteOne = async (row: EmployeeInterview) => {
     try {
