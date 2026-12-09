@@ -34,6 +34,12 @@ export function createColumns(
       enableSorting: false,
     },
     {
+      id: "entryNo",
+      accessorFn: (row) => displayValue(row.entryNo),
+      header: "Entry No",
+      cell: TextCell,
+    },
+    {
       id: "entryDate",
       accessorFn: (row) => displayValue(row.entryDate),
       header: "Date",
@@ -112,6 +118,7 @@ export function createColumns(
 }
 
 export const exportColumns = [
+  { key: "entryNo" as const, header: "Entry No" },
   { key: "entryDate" as const, header: "Date" },
   { key: "vehicleNumber" as const, header: "Vehicle No." },
   { key: "vehicleTypeLabel" as const, header: "Type" },
