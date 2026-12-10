@@ -6,6 +6,7 @@ export interface VehicleEntry {
   exitTime: string;
   vehicleType: string;
   vehicleNumber: string;
+  chassisNumber: string;
   vehicleBrand: string;
 
   driverName: string;
@@ -38,6 +39,7 @@ export const emptyVehicle = (): VehicleEntry => ({
   exitTime: "",
   vehicleType: "",
   vehicleNumber: "",
+  chassisNumber: "",
   vehicleBrand: "",
 
   driverName: "",
@@ -72,6 +74,7 @@ export function mapApiVehicleEntryToVehicleEntry(api: any): VehicleEntry {
     exitTime: api.exitTime ?? "",
     vehicleType: api.vehicleType ?? "",
     vehicleNumber: api.vehicleNumber ?? "",
+    chassisNumber: api.chassisNumber ?? "",
     vehicleBrand: api.vehicleBrand ?? "",
     driverName: api.driverName ?? "",
     mobileNumber: api.mobileNumber ?? "",

@@ -109,6 +109,7 @@ export default function VehicleEntryFormPage() {
       entryTime: data.entryTime,
       vehicleType: data.vehicleType,
       vehicleNumber: data.vehicleNumber,
+      chassisNumber: data.chassisNumber,
       vehicleBrand: data.vehicleBrand,
       driverName: data.driverName,
       mobileNumber: data.mobileNumber,
@@ -254,18 +255,25 @@ export default function VehicleEntryFormPage() {
                     />
                   )}
                 />
-                <Input
-                  {...register("vehicleNumber", {
-                    required: "Vehicle number is required",
-                    pattern: {
-                      value: /^[A-Za-z0-9-]{4,15}$/,
-                      message: "Enter a valid vehicle number",
-                    },
-                  })}
-                  label="Vehicle Number"
-                  placeholder="e.g. MH-12-AB-1234"
-                  error={errors.vehicleNumber?.message}
-                />
+              <Input
+  {...register("vehicleNumber", {
+    pattern: {
+      value: /^[A-Za-z0-9-]{4,15}$/,
+      message: "Enter a valid vehicle number",
+    },
+  })}
+  label="Vehicle Number"
+  placeholder="e.g. MH-12-AB-1234"
+  error={errors.vehicleNumber?.message}
+/>
+<Input
+  {...register("chassisNumber", {
+    required: "Chassis number is required",
+  })}
+  label="Chassis Number"
+  placeholder="Enter chassis number"
+  error={errors.chassisNumber?.message}
+/>
                 <Controller
                   control={control}
                   name="vehicleBrand"
