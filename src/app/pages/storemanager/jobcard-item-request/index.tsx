@@ -34,11 +34,7 @@ export default function JobCardItemRequestPage() {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const response = await Get(
-        "storemanager/jobcarditemrequest/list",
-        {},
-        false,
-      );
+     const response = await Get("storemanager/partsissue/list", {}, false);
 
       if (response.data?.success) {
         setData((response.data.data || []).map(mapApiJobCardRequest));

@@ -55,8 +55,7 @@ const formatDateForApi = (date: Date) => {
   return `${date.getFullYear()}-${mm}-${dd}`;
 };
 
-const rowKey = (r: OpenRequest) =>
-  `${r.partsIssueId}_${r.jobCardId}`;
+const rowKey = (r: OpenRequest) => `${r.partsIssueId}_${r.jobCardId}`;
 
 export default function JobCardItemRequestDetailPage() {
   const { itemId } = useParams<{ itemId: string }>();
@@ -83,7 +82,7 @@ export default function JobCardItemRequestDetailPage() {
   ): Promise<string> => {
     const financialYearId = localStorage.getItem("financialYearId");
     const res = await Get(
-      "storemanager/jobcarditemrequest/next-issue-no",
+      "storemanager/partsissue/next-issue-no",
       { financialYearId, requestType: type === "return" ? "Return" : "Issue" },
       false,
     );
@@ -109,25 +108,25 @@ export default function JobCardItemRequestDetailPage() {
           const list: OpenRequest[] = res.data.data || [];
           setOpenRequests(list);
 
-     if (itemId) {
-  const found = list.find(
-    (r) => String(r.partsIssueId) === itemId
-  );
+          if (itemId) {
+            const found = list.find((r) => String(r.partsIssueId) === itemId);
 
-  if (found) {
-    setActionType(
-      found.requestType === "Return" ? "return" : "issue"
-    );
-    setSelectedIssueNo(found.issueNo);
-    setSelectedJobCardKey(rowKey(found));
-  }
-}
+            if (found) {
+              setActionType(
+                found.requestType === "Return" ? "return" : "issue",
+              );
+              setSelectedIssueNo(found.issueNo);
+              setSelectedJobCardKey(rowKey(found));
+            }
+          }
         } else {
           toasterrormsg(res.data?.message || "Failed to load requests.");
         }
       } catch (err: any) {
         if (mounted)
-          toasterrormsg(err?.response?.data?.message || "Something went wrong.");
+          toasterrormsg(
+            err?.response?.data?.message || "Something went wrong.",
+          );
       }
     })();
     return () => {
@@ -146,78 +145,72 @@ export default function JobCardItemRequestDetailPage() {
   );
 
   // Dropdown 1: Issue No (unique)
-const issueNoOptions = useMemo(() => {
-  const seen = new Set<string>();
+  const issueNoOptions = useMemo(() => {
+    const seen = new Set<string>();
 
-  return typeRequests
-    .filter((r) => {
-      if (seen.has(r.issueNo)) return false;
-      seen.add(r.issueNo);
-      return true;
-    })
-    .map((r) => ({
-      id: r.issueNo,
-      label: r.issueNo,
-    }));
-}, [typeRequests]);
+    return typeRequests
+      .filter((r) => {
+        if (seen.has(r.issueNo)) return false;
+        seen.add(r.issueNo);
+        return true;
+      })
+      .map((r) => ({
+        id: r.issueNo,
+        label: r.issueNo,
+      }));
+  }, [typeRequests]);
 
   // Dropdown 2: us Issue No ke Job Cards
-const jobCardOptions = useMemo(
-  () =>
-    typeRequests
-      .filter((r) => r.issueNo === selectedIssueNo)
-      .map((r) => ({
-        id: rowKey(r),
-        label: r.jobCardNo,
-      })),
-  [typeRequests, selectedIssueNo]
-);
-const selectedRequest = useMemo(
-  () =>
-    typeRequests.find(
-      (r) => rowKey(r) === selectedJobCardKey
-    ) || null,
-  [typeRequests, selectedJobCardKey]
-);
+  const jobCardOptions = useMemo(
+    () =>
+      typeRequests
+        .filter((r) => r.issueNo === selectedIssueNo)
+        .map((r) => ({
+          id: rowKey(r),
+          label: r.jobCardNo,
+        })),
+    [typeRequests, selectedIssueNo],
+  );
+  const selectedRequest = useMemo(
+    () => typeRequests.find((r) => rowKey(r) === selectedJobCardKey) || null,
+    [typeRequests, selectedJobCardKey],
+  );
   /* ---------- selected job card ke items ---------- */
-useEffect(() => {
-  let mounted = true;
+  useEffect(() => {
+    let mounted = true;
 
-  if (!selectedRequest) return;
+    if (!selectedRequest) return;
 
-  const fetchDetail = async () => {
-    try {
-      const res = await Get(
-        `storemanager/partsissue/${selectedRequest.partsIssueId}`,
-        {},
-        false
-      );
-
-      if (!mounted) return;
-
-      if (res.data?.success) {
-        setDetail(res.data.data);
-      } else {
-        toasterrormsg(
-          res.data?.message || "Failed to load items."
+    const fetchDetail = async () => {
+      try {
+        const res = await Get(
+          `storemanager/partsissue/${selectedRequest.partsIssueId}`,
+          {},
+          false,
         );
-      }
-    } catch (err: any) {
-      if (mounted) {
-        toasterrormsg(
-          err?.response?.data?.message ||
-          "Something went wrong."
-        );
-      }
-    }
-  };
 
-  fetchDetail();
+        if (!mounted) return;
 
-  return () => {
-    mounted = false;
-  };
-}, [selectedRequest]);
+        if (res.data?.success) {
+          setDetail(res.data.data);
+        } else {
+          toasterrormsg(res.data?.message || "Failed to load items.");
+        }
+      } catch (err: any) {
+        if (mounted) {
+          toasterrormsg(
+            err?.response?.data?.message || "Something went wrong.",
+          );
+        }
+      }
+    };
+
+    fetchDetail();
+
+    return () => {
+      mounted = false;
+    };
+  }, [selectedRequest]);
 
   const itemOptions = useMemo(
     () =>
@@ -248,24 +241,24 @@ useEffect(() => {
     resetSelection();
   };
 
-const handleIssueNoChange = (id: string) => {
-  setSelectedIssueNo(id);
-  setSelectedJobCardKey("");
-  setDetail(null);
-  setSelectedItemId(null);
-  setIssueQtyInput("");
-  setIssueQtyError("");
-  setStagedItems([]);
-};
+  const handleIssueNoChange = (id: string) => {
+    setSelectedIssueNo(id);
+    setSelectedJobCardKey("");
+    setDetail(null);
+    setSelectedItemId(null);
+    setIssueQtyInput("");
+    setIssueQtyError("");
+    setStagedItems([]);
+  };
 
-const handleJobCardChange = (id: string) => {
-  setSelectedJobCardKey(id);
-  setDetail(null);
-  setSelectedItemId(null);
-  setIssueQtyInput("");
-  setIssueQtyError("");
-  setStagedItems([]);
-};
+  const handleJobCardChange = (id: string) => {
+    setSelectedJobCardKey(id);
+    setDetail(null);
+    setSelectedItemId(null);
+    setIssueQtyInput("");
+    setIssueQtyError("");
+    setStagedItems([]);
+  };
 
   const validateQty = (value: number | "", item: ItemRow | null) => {
     if (value === "" || !item) return "";
@@ -328,9 +321,9 @@ const handleJobCardChange = (id: string) => {
       for (const row of stagedItems) {
         try {
           const res = await Post(
-            "storemanager/jobcarditemrequest/issue",
+            "storemanager/partsissue/issue",
             {
-              itemRequestDetailId: row.id,
+              partsIssueItemId: row.id,
               qty: row.issueQty,
               issueNo: freshIssueNo,
               issueDate,
@@ -416,7 +409,11 @@ const handleJobCardChange = (id: string) => {
 
             <Listbox
               data={[{ id: "", label: "Select Job Card" }, ...jobCardOptions]}
-              value={pick(jobCardOptions, selectedJobCardKey, "Select Job Card")}
+              value={pick(
+                jobCardOptions,
+                selectedJobCardKey,
+                "Select Job Card",
+              )}
               onChange={(item) => handleJobCardChange(item.id)}
               label="Select Job Card"
               displayField="label"
