@@ -7,7 +7,7 @@ import {
   PrinterIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/20/solid";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Country, State, City } from "country-state-city";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
@@ -18,7 +18,7 @@ import { DatePicker } from "@/components/shared/form/Datepicker";
 import { Combobox } from "@/components/shared/form/StyledCombobox";
 import { PhotoUpload } from "@/components/shared/form/PhotoUpload";
 import { Button, Card, Input, Switch } from "@/components/ui";
-import { Post, toasterrormsg, toastsuccessmsg } from "@/ApiHelper";
+import { Get, Post, toasterrormsg, toastsuccessmsg } from "@/ApiHelper";
 import {
   gateOptions,
   genderOptions,
@@ -56,7 +56,29 @@ export default function VisitorEntryWizard() {
   const [otpInput, setOtpInput] = useState("");
   const [otpError, setOtpError] = useState(false);
   const [submitting, setSubmitting] = useState(false); // ab ye final-save (OTP verify) ke liye use hoga
+  const [entryNo, setEntryNo] = useState("");
 
+  // Create form khulte hi next Entry No (preview) lao
+  useEffect(() => {
+    (async () => {
+      try {
+        const financialYearId = localStorage.getItem("financialYearId") || "";
+        if (!financialYearId) return;
+        const response = await Get(
+          "employee/security/visitorentry/next-no",
+          { financialYearId },
+          false,
+        );
+        if (response.data?.success) {
+          setEntryNo(response.data.data?.entryNo || "");
+        }
+      } catch (error) {
+        toasterrormsg(
+          "Something went wrong while generating the entry number.",
+        );
+      }
+    })();
+  }, []);
   const {
     register,
     control,
@@ -139,6 +161,7 @@ export default function VisitorEntryWizard() {
 
     const values = getValues();
     const formData = buildFormData({
+      financialYearId: localStorage.getItem("financialYearId") || "",
       visitorId: values.visitorId,
       fullName: values.fullName,
       gender: values.gender,
@@ -239,6 +262,13 @@ export default function VisitorEntryWizard() {
                 Personal Details
               </h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Input
+                  label="Entry No"
+                  value={entryNo}
+                  placeholder="Auto generated"
+                  readOnly
+                  disabled
+                />
                 <Input
                   {...register("fullName", {
                     required: "Full name is required",

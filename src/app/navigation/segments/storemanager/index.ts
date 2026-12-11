@@ -6,4 +6,5 @@ import { master } from "./master";
 import { stockReport } from "./stockReport";
 import { itemRequestRegister } from "./itemRequestRegister";
 import { purchaseMaster } from "./purchaseMaster";
-export const storemanagerNavigation = [dashboards, settings,  master,purchaseMaster,stockReport,itemRequestRegister,logout];
+import { jobCardItemRequest } from "./jobcarditemRequest";
+export const storemanagerNavigation = [dashboards, settings,  master,purchaseMaster,stockReport,itemRequestRegister,jobCardItemRequest,logout];

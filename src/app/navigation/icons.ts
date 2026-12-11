@@ -30,6 +30,7 @@ import {
   InboxArrowDownIcon,
     TruckIcon,
   IdentificationIcon,
+  WrenchScrewdriverIcon, ClipboardDocumentCheckIcon
 } from "@heroicons/react/24/outline";
 import { ElementType } from "react";
 
@@ -85,8 +86,11 @@ export const navigationIcons: Record<string, ElementType> = {
   itemRequest: InboxArrowDownIcon,
   "item_request.itemRequest": InboxArrowDownIcon,
 
-  itemRequestRegister: RectangleStackIcon,
+   itemRequestRegister: RectangleStackIcon,
   "item_request_register.itemRequestRegister": ClipboardDocumentListIcon,
+
+  jobCardItemRequest: WrenchScrewdriverIcon,
+  "jobcard_item_request.jobCardItemRequest": ClipboardDocumentCheckIcon,
 
   // Enquiry Master
   enquiryMaster: ClipboardDocumentListIcon,

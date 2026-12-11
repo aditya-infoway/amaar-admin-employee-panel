@@ -40,6 +40,12 @@ export function createColumns(
       enableSorting: false,
     },
     {
+      id: "entryNo",
+      accessorFn: (row) => displayValue(row.entryNo),
+      header: "Entry No",
+      cell: TextCell,
+    },
+    {
       id: "visitorId",
       accessorFn: (row) => displayValue(row.visitorId),
       header: "Visitor ID",
@@ -115,6 +121,7 @@ export function createColumns(
 }
 
 export const exportColumns = [
+  { key: "entryNo" as const, header: "Entry No" },
   { key: "visitorId" as const, header: "Visitor ID" },
   { key: "fullName" as const, header: "Visitor Name" },
   { key: "mobileNumber" as const, header: "Contact" },
@@ -122,7 +129,7 @@ export const exportColumns = [
   { key: "idProofNumber" as const, header: "ID Number" },
   { key: "company" as const, header: "Company" },
   { key: "personToMeet" as const, header: "Person to Meet" },
-  { key: "purpose" as const, header: "Purpose" },      
+  { key: "purpose" as const, header: "Purpose" },
   { key: "entryTime" as const, header: "Entry Time" },
   { key: "exitTime" as const, header: "Exit Time" },
   { key: "badgeNumber" as const, header: "Badge #" },

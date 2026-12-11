@@ -36,7 +36,9 @@ import ItemRequestDetailPage from "@/app/pages/storemanager/item-reques-register
 // import TodayFollowups from "@/app/pages/sale-executive/followup/todayfolloups";
 // import Followup from "@/app/pages/sale-executive/followup/followup";
 // import FollowupHistory from "@/app/pages/sale-executive/followup/followuphistory";
-
+// jobcardItemRequest
+import JobCardItemRequest from "@/app/pages/storemanager/jobcard-item-request";
+import JobCardItemRequestDetailPage from "@/app/pages/storemanager/jobcard-item-request/ItemRequestDetailPage";
 export const storemanagerRoutes = [
   // ✅ FIX — root "/" ke liye index route add kiya, warna blank aata hai
   {
@@ -98,7 +100,28 @@ export const storemanagerRoutes = [
       },
     ],
   },
-
+  // Job Card Item Request
+  {
+    path: "jobcard-item-request",
+    children: [
+      {
+        index: true,
+        Component: JobCardItemRequest,
+      },
+      {
+        path: "create",
+        Component: JobCardItemRequestDetailPage,
+      },
+      {
+        path: "edit/:id",
+        Component: JobCardItemRequestDetailPage,
+      },
+      {
+        path: ":itemId",
+        Component: JobCardItemRequestDetailPage,
+      },
+    ],
+  },
   // Purchase Master
   {
     path: "purchase-master",

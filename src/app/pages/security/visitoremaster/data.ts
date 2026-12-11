@@ -3,7 +3,7 @@ export interface VisitorEntry {
   [key: string]: string | boolean;
   id: string;
   visitorId: string;
-
+entryNo: string;
   // Personal Details
   fullName: string;
   gender: string;
@@ -90,7 +90,7 @@ export const generateTokenNumber = () =>
 export const emptyVisitor = (): VisitorEntry => ({
   id: "",
   visitorId: generateVisitorId(),
-
+entryNo: "",
   fullName: "",
   gender: "",
   mobileNumber: "",
@@ -157,7 +157,7 @@ export function mapApiVisitorEntryToVisitorEntry(api: any): VisitorEntry {
   return {
     id: String(api.visitorEntryId),
     visitorId: api.visitorId ?? "",
-
+entryNo: api.entryNo ?? "",
     fullName: api.fullName ?? "",
     gender: api.gender ?? "",
     mobileNumber: api.mobileNumber ?? "",

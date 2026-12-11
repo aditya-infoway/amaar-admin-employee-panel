@@ -62,8 +62,11 @@ function ResumeDropzone({
         PDF, image (png, jpg, jpeg, webp) ya Word file upload karo (max 5 MB).
       </p>
 
-      <Upload inputProps={{ ...getInputProps() }} {...getRootProps()}>
-        {({ ...props }) => (
+   <Upload
+  inputProps={{ ...getInputProps() } as any}
+  {...(getRootProps() as any)}
+>
+  {({ ...props }: any) => (
           <Button
             {...props}
             unstyled

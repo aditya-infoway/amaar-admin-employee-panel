@@ -22,12 +22,21 @@ import {
   VehicleEntry,
 } from "../data";
 
+// TODO: apne project me jahan se financialYearId milta hai (store/context),
+// wahan se return karo. Sales Order page me jo use hota hai wahi lagana.
+const getFinancialYearId = (): string => {
+  return localStorage.getItem("financialYearId") || "";
+};
+
 export default function VehicleEntryFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
   const [loading, setLoading] = useState(isEdit);
   const [submitting, setSubmitting] = useState(false);
+
+  // Entry No (FY wala) — create me preview, edit me saved number
+  const [entryNo, setEntryNo] = useState("");
 
   const {
     register,
@@ -38,6 +47,34 @@ export default function VehicleEntryFormPage() {
   } = useForm<VehicleEntry>({
     defaultValues: emptyVehicle(),
   });
+
+  // ---- Create mode me next Entry No fetch karo ----
+  useEffect(() => {
+    if (isEdit) return;
+    (async () => {
+      try {
+        const financialYearId = getFinancialYearId();
+        if (!financialYearId) {
+          toasterrormsg("Financial Year not found. Please select a company year.");
+          return;
+        }
+        const response = await Get(
+          "employee/security/vehicleentry/next-no",
+          { financialYearId },
+          false,
+        );
+        if (response.data?.success) {
+          setEntryNo(response.data.data?.entryNo || "");
+        } else {
+          toasterrormsg(
+            response.data?.message || "Failed to generate entry number.",
+          );
+        }
+      } catch (error) {
+        toasterrormsg("Something went wrong while generating the entry number.");
+      }
+    })();
+  }, [isEdit]);
 
   // ---- Edit mode me existing record API se fetch karo ----
   useEffect(() => {
@@ -51,6 +88,7 @@ export default function VehicleEntryFormPage() {
         );
         if (response.data?.success) {
           reset(mapApiVehicleEntryToVehicleEntry(response.data.data));
+          setEntryNo(response.data.data?.entryNo || "");
         } else {
           toasterrormsg(
             response.data?.message || "Failed to fetch vehicle entry.",
@@ -71,6 +109,7 @@ export default function VehicleEntryFormPage() {
       entryTime: data.entryTime,
       vehicleType: data.vehicleType,
       vehicleNumber: data.vehicleNumber,
+      chassisNumber: data.chassisNumber,
       vehicleBrand: data.vehicleBrand,
       driverName: data.driverName,
       mobileNumber: data.mobileNumber,
@@ -105,6 +144,8 @@ export default function VehicleEntryFormPage() {
           );
         }
       } else {
+        // create me financialYearId bhejna zaroori hai
+        formData.append("financialYearId", getFinancialYearId());
         const response = await Post(
           "employee/security/vehicleentry/create",
           formData,
@@ -151,6 +192,14 @@ export default function VehicleEntryFormPage() {
                 Basic Information
               </h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {/* FY wala Entry No — read only */}
+                <Input
+                  label="Entry No"
+                  value={entryNo}
+                  placeholder="Auto generated"
+                  readOnly
+                  disabled
+                />
                 <Controller
                   control={control}
                   name="entryDate"
@@ -200,24 +249,31 @@ export default function VehicleEntryFormPage() {
                       label="Vehicle Type"
                       placeholder="Select type"
                       displayField="label"
-                      searchFields={["label"]} // Combobox mein search ke liye ye zaroori hai
+                      searchFields={["label"]}
                       error={errors.vehicleType?.message}
                       {...rest}
                     />
                   )}
                 />
-                <Input
-                  {...register("vehicleNumber", {
-                    required: "Vehicle number is required",
-                    pattern: {
-                      value: /^[A-Za-z0-9-]{4,15}$/,
-                      message: "Enter a valid vehicle number",
-                    },
-                  })}
-                  label="Vehicle Number"
-                  placeholder="e.g. MH-12-AB-1234"
-                  error={errors.vehicleNumber?.message}
-                />
+              <Input
+  {...register("vehicleNumber", {
+    pattern: {
+      value: /^[A-Za-z0-9-]{4,15}$/,
+      message: "Enter a valid vehicle number",
+    },
+  })}
+  label="Vehicle Number"
+  placeholder="e.g. MH-12-AB-1234"
+  error={errors.vehicleNumber?.message}
+/>
+<Input
+  {...register("chassisNumber", {
+    required: "Chassis number is required",
+  })}
+  label="Chassis Number"
+  placeholder="Enter chassis number"
+  error={errors.chassisNumber?.message}
+/>
                 <Controller
                   control={control}
                   name="vehicleBrand"
@@ -232,7 +288,7 @@ export default function VehicleEntryFormPage() {
                       label="Vehicle Brand"
                       placeholder="Select brand"
                       displayField="label"
-                      searchFields={["label"]} // Search enable karne ke liye
+                      searchFields={["label"]}
                       {...rest}
                     />
                   )}
