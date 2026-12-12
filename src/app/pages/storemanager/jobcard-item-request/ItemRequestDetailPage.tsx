@@ -96,8 +96,9 @@ export default function JobCardItemRequestDetailPage() {
       .then(setIssueNo)
       .catch((e) => toasterrormsg(e?.response?.data?.message || e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actionType]);
-
+  }, [actionType]);    
+    
+  
   /* ---------- open requests load ---------- */
   useEffect(() => {
     let mounted = true;
