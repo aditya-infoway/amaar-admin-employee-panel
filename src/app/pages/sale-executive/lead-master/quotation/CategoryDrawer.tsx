@@ -104,9 +104,18 @@ export function QuotationDrawer({
   const [remark, setRemark] = useState("");
 
   // Vehicle type controls whether Main Chassis dropdown is shown
-  const [vehicleType, setVehicleType] = useState<"tipper" | "trailer">(
-    "trailer",
-  );
+  const [vehicleType, setVehicleType] = useState<
+    "tipper" | "trailer" | "sidewall"
+  >("trailer");
+
+  const showTrailerFields = vehicleType !== "tipper";
+  const showHydraulic = vehicleType !== "sidewall";
+  const vehicleLabel =
+    vehicleType === "tipper"
+      ? "Tipper"
+      : vehicleType === "sidewall"
+        ? "Side Wall"
+        : "Trailer";
 
   // 17 technical spec dropdowns, in the order shown on the sketch
   const [trailer, setTrailer] = useState<DropdownOption[]>([]);
@@ -139,9 +148,15 @@ export function QuotationDrawer({
   const [leadOptions, setLeadOptions] = useState<LeadOption[]>([]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
- 
-const [createMasterData, setCreateMasterData] =
-  useState<CreateMasterOption[]>([]);
+
+  const [vehicleModelData, setVehicleModelData] = useState<{
+    vehicleType: "tipper" | "trailer" | "sidewall";
+    options: DropdownOption[];
+  }>({ vehicleType: "trailer", options: [] });
+
+  const [createMasterData, setCreateMasterData] = useState<
+    CreateMasterOption[]
+  >([]);
 
   const [createPricingData, setCreatePricingData] = useState<
     { code: string; exShowroomPrice: number }[]
@@ -160,7 +175,7 @@ const [createMasterData, setCreateMasterData] =
           { role },
           false,
         );
-
+        0;
         if (response?.data?.success || response?.data?.status === 200) {
           const leads = response.data.data || [];
 
@@ -218,6 +233,63 @@ const [createMasterData, setCreateMasterData] =
 
     fetchModels();
   }, [isOpen]);
+
+  // Fetch Vehicle Models dynamically based on selected vehicleType
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let cancelled = false;
+
+    const fetchVehicleModels = async () => {
+      try {
+        // Using the employee route you just added
+        const response = await Get(
+          "employee/sales-executive/quotation/vehicle-models",
+          { vehicleType },
+          false,
+        );
+        if (cancelled) return;
+
+        const list = response?.data?.data || [];
+
+        const options: DropdownOption[] = list.map((m: any) => ({
+          id: String(m.modelPriceId),
+          label: m.label,
+          price: Number(m.totalValue) || 0,
+        }));
+
+        setVehicleModelData({ vehicleType, options });
+
+        // Pre-select logic for editing
+        setTrailer((prev) => {
+          const keep = prev[0]
+            ? options.find((o) => o.id === prev[0].id)
+            : undefined;
+          if (keep) return [keep];
+
+          if (isEditing && (quotation as any)?.vehicleType === vehicleType) {
+            const saved = options.find(
+              (o) => String(o.id) === String((quotation as any).trailer),
+            );
+            return saved ? [saved] : [];
+          }
+
+          return [];
+        });
+      } catch (error) {
+        if (cancelled) return;
+        console.error("Vehicle models error:", error);
+        toasterrormsg("Failed to load vehicle models.");
+      }
+    };
+
+    fetchVehicleModels();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, vehicleType, isEditing, quotation?.id]);
 
   // Pre-fill on edit, or reset on add
   useEffect(() => {
@@ -384,6 +456,41 @@ const [createMasterData, setCreateMasterData] =
     setErrors({});
   }, [quotation, isOpen]);
 
+  const handleVehicleModelChange = (value: any) => {
+    const selected = Array.isArray(value) ? value[0] : value;
+
+    if (!selected) {
+      setTrailer([]);
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.trailer;
+        return next;
+      });
+      return;
+    }
+
+    const selectedId = typeof selected === "object" ? selected.id : selected;
+    const matched = vehicleModelData.options.find(
+      (o) => String(o.id) === String(selectedId),
+    );
+
+    setTrailer(matched ? [matched] : []);
+
+    if (matched) {
+      const price = Number(matched.price);
+      setErrors((prev) => {
+        const next = { ...prev };
+        if (!Number.isFinite(price) || price <= 0) {
+          next.trailer =
+            "Price not set. Please set the price in Model Price first.";
+        } else {
+          delete next.trailer;
+        }
+        return next;
+      });
+    }
+  };
+
   // Handle auto-fill reliably by parsing both arrays or direct single objects
   useEffect(() => {
     if (leadOptions.length === 0) return; // don't clear fields while leads are still loading
@@ -428,6 +535,14 @@ const [createMasterData, setCreateMasterData] =
       setBrakeSystem([]);
       setElectricalTapes([]);
       setSpareWheelCarrier([]);
+    }
+    if (vehicleType === "sidewall") {
+      setHydraulic([]);
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.hydraulic;
+        return next;
+      });
     }
   }, [vehicleType]);
 
@@ -514,16 +629,16 @@ const [createMasterData, setCreateMasterData] =
           false,
         );
 
-         console.log("NEXT QUOTATION API RESPONSE:", response?.data);
+        console.log("NEXT QUOTATION API RESPONSE:", response?.data);
 
-const generatedQNo = response?.data?.data?.qNo;
+        const generatedQNo = response?.data?.data?.qNo;
 
-if (generatedQNo) {
-  setQNo(String(generatedQNo));
-} else {
-  console.error("Quotation number missing:", response?.data);
-  toasterrormsg("Quotation number was not generated.");
-}
+        if (generatedQNo) {
+          setQNo(String(generatedQNo));
+        } else {
+          console.error("Quotation number missing:", response?.data);
+          toasterrormsg("Quotation number was not generated.");
+        }
       } catch (error) {
         console.error("Quotation number generation error:", error);
         toasterrormsg("Unable to generate quotation number.");
@@ -533,42 +648,49 @@ if (generatedQNo) {
     fetchNextQuotationNo();
   }, [isOpen, isEditing]);
 
+  // Find the validate function and update the conditions:
+
   const validate = () => {
     const nextErrors: Record<string, string> = {};
     const lead = selectedLead?.[0];
 
-    if (!lead || !lead.id) {
-      nextErrors.lead = "Select a Lead";
-    }
+    if (!lead || !lead.id) nextErrors.lead = "Select a Lead";
     if (!qNo) nextErrors.qNo = "Quotation No is required";
-    if (trailer.length === 0) nextErrors.trailer = "Select Trailer";
+    if (trailer.length === 0) nextErrors.trailer = `Select ${vehicleLabel}`;
     if (chassis.length === 0) nextErrors.chassis = "Select Main Chassis";
     if (body.length === 0) nextErrors.body = "Select Body";
-    if (hydraulic.length === 0) nextErrors.hydraulic = "Select Hydraulic";
-    if (vehicleType === "trailer" && axle.length === 0)
-      nextErrors.axle = "Select Axle";
-    if (vehicleType === "trailer" && suspension.length === 0)
+
+    // Updated Hydraulic check
+    if (showHydraulic && hydraulic.length === 0)
+      nextErrors.hydraulic = "Select Hydraulic";
+
+    // Updated Trailer-only checks
+    if (showTrailerFields && axle.length === 0) nextErrors.axle = "Select Axle";
+    if (showTrailerFields && suspension.length === 0)
       nextErrors.suspension = "Select Suspension";
-    if (vehicleType === "trailer" && tyre.length === 0)
-      nextErrors.tyre = "Select Tyre";
-    if (vehicleType === "trailer" && rim.length === 0)
-      nextErrors.rim = "Select Rim";
+    if (showTrailerFields && tyre.length === 0) nextErrors.tyre = "Select Tyre";
+    if (showTrailerFields && rim.length === 0) nextErrors.rim = "Select Rim";
+
     if (kingPin.length === 0) nextErrors.kingPin = "Select King Pin";
-    if (vehicleType === "trailer" && landingLeg.length === 0)
+
+    if (showTrailerFields && landingLeg.length === 0)
       nextErrors.landingLeg = "Select Landing Leg";
-    if (vehicleType === "trailer" && brakeSystem.length === 0)
+    if (showTrailerFields && brakeSystem.length === 0)
       nextErrors.brakeSystem = "Select Brake System";
     if (mudguard.length === 0) nextErrors.mudguard = "Select Mudguard";
-    if (vehicleType === "trailer" && electricalTapes.length === 0)
+
+    if (showTrailerFields && electricalTapes.length === 0)
       nextErrors.electricalTapes = "Select Electrical & Reflective Tapes";
+
     if (supdRupd.length === 0) nextErrors.supdRupd = "Select SUPD & RUPD";
     if (box.length === 0) nextErrors.box = "Select Tool Box";
-    if (vehicleType === "trailer" && spareWheelCarrier.length === 0)
+
+    if (showTrailerFields && spareWheelCarrier.length === 0)
       nextErrors.spareWheelCarrier = "Select Spare Wheel Carrier";
+
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
-
   const toSelection = (
     options: DropdownOption[],
     value: string | number | null | undefined,
@@ -652,20 +774,21 @@ if (generatedQNo) {
       },
     ];
 
+    // Find validatePrices and update this specific block:
     fields.forEach(({ field, selected, optionalForTipper }) => {
-      if (vehicleType === "tipper" && optionalForTipper) {
+      // Use showTrailerFields instead of vehicleType === "tipper"
+      if (!showTrailerFields && optionalForTipper) {
+        return;
+      }
+      // Use showHydraulic for the hydraulic check
+      if (!showHydraulic && field === "hydraulic") {
         return;
       }
 
       const option = selected?.[0];
-
-      // Selection itself is handled by validate().
-      if (!option) {
-        return;
-      }
+      if (!option) return;
 
       const price = Number(option.price);
-
       if (!Number.isFinite(price) || price <= 0) {
         nextErrors[field] = PRICE_ERROR;
       }
@@ -968,6 +1091,17 @@ if (generatedQNo) {
     }
   };
 
+  const handleVehicleTypeChange = (type: "tipper" | "trailer" | "sidewall") => {
+    if (type === vehicleType) return;
+    setVehicleType(type);
+    setTrailer([]); // Clear the selected vehicle model
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.trailer;
+      return next;
+    });
+  };
+
   return (
     <Transition appear show={isOpen} as={Fragment}>
       <Dialog as="div" className="relative z-100" onClose={handleClose}>
@@ -993,7 +1127,7 @@ if (generatedQNo) {
           className="dark:bg-dark-700 fixed top-0 right-0 flex h-full w-full max-w-4xl transform-gpu flex-col bg-white transition-transform duration-200"
         >
           {/* Header */}
-          <div className="dark:border-dark-500 bg-primary flex items-center justify-between border-b border-gray-200 px-4 py-4 sm:px-5">
+          <div className="dark:border-dark-500 bg-primary-600 flex items-center justify-between border-b border-gray-200 px-4 py-4 sm:px-5">
             <h3 className="text-lg font-semibold text-white">
               {isEditing ? "Edit Quotation" : "Add Quotation"}
             </h3>
@@ -1119,12 +1253,17 @@ if (generatedQNo) {
                   <Radio
                     label="Tipper"
                     checked={vehicleType === "tipper"}
-                    onChange={() => setVehicleType("tipper")}
+                    onChange={() => handleVehicleTypeChange("tipper")}
                   />
                   <Radio
                     label="Trailer"
                     checked={vehicleType === "trailer"}
-                    onChange={() => setVehicleType("trailer")}
+                    onChange={() => handleVehicleTypeChange("trailer")}
+                  />
+                  <Radio
+                    label="Side Wall"
+                    checked={vehicleType === "sidewall"}
+                    onChange={() => handleVehicleTypeChange("sidewall")}
                   />
                 </div>
               </div>
@@ -1133,27 +1272,12 @@ if (generatedQNo) {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
                   <Combobox
-                    data={getMasterOptions("Trailer Detail")}
+                    data={vehicleModelData.options} // <-- Use fetched options
                     displayField="label"
                     value={trailer[0] || null}
-                    onChange={(value: any) =>
-                      handleMasterChange(
-                        value,
-                        "Trailer Detail",
-                        setTrailer,
-                        "trailer",
-                      )
-                    }
-                    placeholder={
-                      vehicleType === "tipper"
-                        ? "Select Tipper"
-                        : "Select Trailer"
-                    }
-                    label={
-                      vehicleType === "tipper"
-                        ? "Select Tipper"
-                        : "Select Trailer"
-                    }
+                    onChange={handleVehicleModelChange} // <-- Use the correct handler
+                    placeholder={`Select ${vehicleLabel}`}
+                    label={`Select ${vehicleLabel}`}
                     searchFields={["label"]}
                   />
                   {errors.trailer && (
@@ -1200,29 +1324,31 @@ if (generatedQNo) {
                   )}
                 </div>
 
-                <div>
-                  <Combobox
-                    data={getMasterOptions("Hyd Kit")}
-                    displayField="label"
-                    value={hydraulic[0] || null}
-                    onChange={(value: any) =>
-                      handleMasterChange(
-                        value,
-                        "Hyd Kit",
-                        setHydraulic,
-                        "hydraulic",
-                      )
-                    }
-                    placeholder="Select Hydraulic"
-                    label="Select Hyd"
-                    searchFields={["label"]}
-                  />
-                  {errors.hydraulic && (
-                    <p className="text-error mt-1 text-xs">
-                      {errors.hydraulic}
-                    </p>
-                  )}
-                </div>
+                {showHydraulic && (
+                  <div>
+                    <Combobox
+                      data={getMasterOptions("Hyd Kit")}
+                      displayField="label"
+                      value={hydraulic[0] || null}
+                      onChange={(value: any) =>
+                        handleMasterChange(
+                          value,
+                          "Hyd Kit",
+                          setHydraulic,
+                          "hydraulic",
+                        )
+                      }
+                      placeholder="Select Hydraulic"
+                      label="Select Hyd"
+                      searchFields={["label"]}
+                    />
+                    {errors.hydraulic && (
+                      <p className="text-error mt-1 text-xs">
+                        {errors.hydraulic}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {vehicleType === "trailer" && (
                   <div>

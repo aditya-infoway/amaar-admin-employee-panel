@@ -118,7 +118,11 @@ export default function Followup() {
 
   const fetchFollowups = async () => {
     try {
-      const response = await Get(`employee/sales-executive/followup/lead/${id}/latest`, {}, false);
+      const response = await Get(
+        `employee/sales-executive/followup/lead/${id}/latest`,
+        {},
+        false,
+      );
       if (response.data?.success) {
         setFollowups(response.data.data?.followups || []);
         setLead(response.data.data?.lead || null);
@@ -157,17 +161,26 @@ export default function Followup() {
         createdType: DEFAULT_CREATED_TYPE,
       };
 
-      const response = await Post("employee/sales-executive/followup/create", payload, false);
+      const response = await Post(
+        "employee/sales-executive/followup/create",
+        payload,
+        false,
+      );
 
       if (response.data?.success) {
-        toastsuccessmsg(response.data?.message || "Follow-up added successfully!");
+        toastsuccessmsg(
+          response.data?.message || "Follow-up added successfully!",
+        );
         setOpenFollowupModal(false);
         await fetchFollowups();
         setCallTime("");
         setCallResponse(null);
         setDiscussion("");
       } else {
-        toasterrormsg(response.data?.message || "Failed to save follow-up. Please try again.");
+        toasterrormsg(
+          response.data?.message ||
+            "Failed to save follow-up. Please try again.",
+        );
       }
     } catch (error) {
       toasterrormsg("Something went wrong while saving the follow-up.");
@@ -182,7 +195,8 @@ export default function Followup() {
     );
     setCallTime(item.callTime || "");
     setCallResponse(
-      responseOptions.find((option) => option.value === item.callResponse) || null,
+      responseOptions.find((option) => option.value === item.callResponse) ||
+        null,
     );
     setDiscussion(item.discussion || "");
     setOpenFollowupModal(true);
@@ -231,13 +245,16 @@ export default function Followup() {
                     className="dark:bg-dark-600/50 dark:border-dark-600 mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3 shadow-sm"
                   >
                     <div className="text-primary-500 dark:text-primary-400 mb-2 text-sm font-semibold">
-                      Created By : {item.createdByName || item.createdBy || "N/A"}
+                      Created By :{" "}
+                      {item.createdByName || item.createdBy || "N/A"}
                     </div>
 
                     <div className="dark:text-dark-200 mb-4 text-sm text-gray-600">
                       F-up Date :{" "}
                       {item.nextScheduledDate
-                        ? new Date(item.nextScheduledDate).toLocaleDateString("en-GB")
+                        ? new Date(item.nextScheduledDate).toLocaleDateString(
+                            "en-GB",
+                          )
                         : "—"}
                     </div>
 
@@ -303,7 +320,11 @@ export default function Followup() {
 
       {/* Slide Drawer */}
       <Transition appear show={openFollowupModal} as={Fragment}>
-        <Dialog as="div" className="relative z-100" onClose={() => setOpenFollowupModal(false)}>
+        <Dialog
+          as="div"
+          className="relative z-100"
+          onClose={() => setOpenFollowupModal(false)}
+        >
           <TransitionChild
             as={Fragment}
             enter="ease-out duration-300"
@@ -327,7 +348,7 @@ export default function Followup() {
           >
             <DialogPanel className="dark:bg-dark-700 fixed top-0 right-0 flex h-full w-full max-w-md transform-gpu flex-col bg-white shadow-2xl transition-transform duration-200">
               <form className="flex h-full flex-col">
-                <div className="dark:border-dark-500 flex items-center justify-between border-b border-gray-200 px-5 py-4">
+                <div className="dark:border-dark-500 bg-primary-600 flex items-center justify-between border-b border-gray-200 px-5 py-4">
                   <h2 className="dark:text-dark-50 text-lg font-semibold text-gray-800">
                     Add Follow-up
                   </h2>
@@ -354,7 +375,9 @@ export default function Followup() {
                       placeholder="Select Follow-up Date"
                     />
                     {errors.nextDate && (
-                      <p className="mt-1 text-xs text-red-500">{errors.nextDate}</p>
+                      <p className="mt-1 text-xs text-red-500">
+                        {errors.nextDate}
+                      </p>
                     )}
                   </div>
 
@@ -363,9 +386,14 @@ export default function Followup() {
                     <label className="dark:text-dark-200 mb-2 block text-sm font-medium text-gray-700">
                       Call Time
                     </label>
-                    <Timepicker value={callTime} onChange={(value: any) => setCallTime(value)} />
+                    <Timepicker
+                      value={callTime}
+                      onChange={(value: any) => setCallTime(value)}
+                    />
                     {errors.callTime && (
-                      <p className="mt-1 text-xs text-red-500">{errors.callTime}</p>
+                      <p className="mt-1 text-xs text-red-500">
+                        {errors.callTime}
+                      </p>
                     )}
                   </div>
 
@@ -381,7 +409,9 @@ export default function Followup() {
                       placeholder="Select Call Response"
                     />
                     {errors.callResponse && (
-                      <p className="mt-1 text-xs text-red-500">{errors.callResponse}</p>
+                      <p className="mt-1 text-xs text-red-500">
+                        {errors.callResponse}
+                      </p>
                     )}
                   </div>
 
