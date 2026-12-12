@@ -7,6 +7,8 @@ import { Button, Input, Radio } from "@/components/ui";
 import { Listbox } from "@/components/shared/form/StyledListbox";
 import { Get, Post, toasterrormsg, toastsuccessmsg } from "@/ApiHelper";
 import { DatePicker } from "@/components/shared/form/Datepicker";
+import { Combobox } from "@/components/shared/form/StyledCombobox";
+
 interface ItemRow {
   id: number;
   itemId: number;
@@ -77,7 +79,7 @@ export default function ItemRequestDetailPage() {
   const [issueNo, setIssueNo] = useState("");
   const todayDate = getToday();
   const [issueDate, setIssueDate] = useState<string>(getToday());
-   const fetchNextIssueNo = async (
+  const fetchNextIssueNo = async (
     type: "issue" | "return" = actionType,
   ): Promise<string> => {
     const financialYearId = localStorage.getItem("financialYearId");
@@ -338,11 +340,8 @@ export default function ItemRequestDetailPage() {
     }
   };
 
-  const pick = (
-    opts: { id: any; label: string }[],
-    id: any,
-    placeholder: string,
-  ) => opts.find((o) => o.id === id) || { id: "", label: placeholder };
+  const pick = (opts: { id: any; label: string }[], id: any) =>
+    opts.find((o) => o.id === id) || null;
 
   const labelCls =
     "dark:text-dark-300 mb-1 block text-sm font-medium text-gray-700";
@@ -386,27 +385,23 @@ export default function ItemRequestDetailPage() {
           {/* ROW 1b: Order ID / Order Date / Issue ID / Issue Date */}
           {/* ROW 1: Work Order + Order Request + Issue ID + Issue Date */}
           <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Listbox
-              data={[
-                { id: "", label: "Select Work Order" },
-                ...workOrderOptions,
-              ]}
-              value={pick(
-                workOrderOptions,
-                selectedWorkOrderId,
-                "Select Work Order",
-              )}
-              onChange={(item) => handleWorkOrderChange(item.id)}
+            <Combobox
+              data={workOrderOptions}
+              value={pick(workOrderOptions, selectedWorkOrderId)}
+              onChange={(item: any) => handleWorkOrderChange(item?.id || "")}
               label="Select Work Order"
               displayField="label"
+              placeholder="Select Work Order"
+              searchFields={["label"]}
             />
-
-            <Listbox
-              data={[{ id: "", label: "Order Request" }, ...requestOptions]}
-              value={pick(requestOptions, selectedRequestId, "Order Request")}
-              onChange={(item) => handleRequestChange(item.id)}
+            <Combobox
+              data={requestOptions}
+              value={pick(requestOptions, selectedRequestId)}
+              onChange={(item: any) => handleRequestChange(item?.id || "")}
               label="Order Request"
               displayField="label"
+              placeholder="Order Request"
+              searchFields={["label"]}
               disabled={!selectedWorkOrderId}
             />
 
@@ -438,16 +433,18 @@ export default function ItemRequestDetailPage() {
           {/* ROW 2 */}
           <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-4">
             <div className="md:col-span-1">
-              <Listbox
-                data={[{ id: "", label: "Select Item" }, ...itemOptions]}
-                value={pick(itemOptions, selectedItemId, "Select Item")}
-                onChange={(item) => {
-                  setSelectedItemId(Number(item.id) || null);
+              <Combobox
+                data={itemOptions}
+                value={pick(itemOptions, selectedItemId)}
+                onChange={(item:any) => {
+                  setSelectedItemId(item ? Number(item.id) : null);
                   setIssueQtyInput("");
                   setIssueQtyError("");
                 }}
                 label="Select Item"
                 displayField="label"
+                placeholder="Select Item"
+                searchFields={["label"]}
                 disabled={!selectedRequestId}
               />
             </div>

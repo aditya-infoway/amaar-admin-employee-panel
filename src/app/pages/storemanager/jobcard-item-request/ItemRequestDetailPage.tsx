@@ -7,6 +7,7 @@ import { Button, Input, Radio } from "@/components/ui";
 import { Listbox } from "@/components/shared/form/StyledListbox";
 import { Get, Post, toasterrormsg, toastsuccessmsg } from "@/ApiHelper";
 import { DatePicker } from "@/components/shared/form/Datepicker";
+import { Combobox } from "@/components/shared/form/StyledCombobox";
 
 const LIST_PATH = "/jobcard-item-request";
 
@@ -102,7 +103,11 @@ export default function JobCardItemRequestDetailPage() {
     let mounted = true;
     (async () => {
       try {
-    const res = await Get("storemanager/partsissue/list", { pendingOnly: 1 }, false);
+        const res = await Get(
+          "storemanager/partsissue/list",
+          { pendingOnly: 1 },
+          false,
+        );
         if (!mounted) return;
         if (res.data?.success) {
           const list: OpenRequest[] = res.data.data || [];
@@ -354,11 +359,9 @@ export default function JobCardItemRequestDetailPage() {
     }
   };
 
-  const pick = (
-    opts: { id: any; label: string }[],
-    id: any,
-    placeholder: string,
-  ) => opts.find((o) => o.id === id) || { id: "", label: placeholder };
+  // Change your pick function to this:
+  const pick = (opts: { id: any; label: string }[], id: any) =>
+    opts.find((o) => o.id === id) || null;
 
   const labelCls =
     "dark:text-dark-300 mb-1 block text-sm font-medium text-gray-700";
@@ -399,27 +402,26 @@ export default function JobCardItemRequestDetailPage() {
 
           {/* ROW 1: Issue No + Job Card + Issue ID + Issue Date */}
           <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Listbox
-              data={[{ id: "", label: "Select Issue No" }, ...issueNoOptions]}
-              value={pick(issueNoOptions, selectedIssueNo, "Select Issue No")}
-              onChange={(item) => handleIssueNoChange(item.id)}
+            <Combobox
+              data={issueNoOptions}
+              value={pick(issueNoOptions, selectedIssueNo)}
+              onChange={(item: any) => handleIssueNoChange(item?.id || "")}
               label="Select Issue No"
               displayField="label"
+              placeholder="Select Issue No"
+              searchFields={["label"]}
             />
 
-            <Listbox
-              data={[{ id: "", label: "Select Job Card" }, ...jobCardOptions]}
-              value={pick(
-                jobCardOptions,
-                selectedJobCardKey,
-                "Select Job Card",
-              )}
-              onChange={(item) => handleJobCardChange(item.id)}
+            <Combobox
+              data={jobCardOptions}
+              value={pick(jobCardOptions, selectedJobCardKey)}
+              onChange={(item: any) => handleJobCardChange(item?.id || "")}
               label="Select Job Card"
               displayField="label"
+              placeholder="Select Job Card"
+              searchFields={["label"]}
               disabled={!selectedIssueNo}
             />
-
             <div>
               <label className={labelCls}>
                 {actionType === "return" ? "Return ID" : "Issue ID"}
@@ -448,16 +450,18 @@ export default function JobCardItemRequestDetailPage() {
           {/* ROW 2 */}
           <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-4">
             <div className="md:col-span-1">
-              <Listbox
-                data={[{ id: "", label: "Select Item" }, ...itemOptions]}
-                value={pick(itemOptions, selectedItemId, "Select Item")}
-                onChange={(item) => {
-                  setSelectedItemId(Number(item.id) || null);
+              <Combobox
+                data={itemOptions}
+                value={pick(itemOptions, selectedItemId)}
+                onChange={(item:any) => {
+                  setSelectedItemId(item ? Number(item.id) : null);
                   setIssueQtyInput("");
                   setIssueQtyError("");
                 }}
                 label="Select Item"
                 displayField="label"
+                placeholder="Select Item"
+                searchFields={["label"]}
                 disabled={!selectedJobCardKey}
               />
             </div>
