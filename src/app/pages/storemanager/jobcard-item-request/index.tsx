@@ -31,28 +31,28 @@ export default function JobCardItemRequestPage() {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [showFilters, setShowFilters] = useState(false);
 
-  const fetchAll = async () => {
-    setLoading(true);
-    try {
-     const response = await Get("storemanager/partsissue/list", {}, false);
+const fetchAll = async () => {
+  setLoading(true);
+  try {
+    const response = await Get("storemanager/partsissue/history", {}, false);
 
-      if (response.data?.success) {
-        setData((response.data.data || []).map(mapApiJobCardRequest));
-      } else {
-        toasterrormsg(
-          response.data?.message ||
-            "Failed to fetch job card item requests.",
-        );
-      }
-    } catch (error) {
-      console.error("fetchAll error:", error);
+    if (response.data?.success) {
+      setData((response.data.data || []).map(mapApiJobCardRequest));
+    } else {
       toasterrormsg(
-        "Something went wrong while fetching job card item requests.",
+        response.data?.message ||
+          "Failed to fetch job card item requests.",
       );
-    } finally {
-      setLoading(false);
     }
-  };
+  } catch (error) {
+    console.error("fetchAll error:", error);
+    toasterrormsg(
+      "Something went wrong while fetching job card item requests.",
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   useEffect(() => {
     fetchAll();

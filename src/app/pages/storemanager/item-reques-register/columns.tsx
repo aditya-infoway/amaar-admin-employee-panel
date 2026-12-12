@@ -4,13 +4,13 @@ import {
   SelectCell,
   SelectHeader,
 } from "@/components/shared/table/SelectCheckbox";
-import { createRowActions } from "./shared/createRowActions"; // ✅ Using shared actions
+// import { createRowActions } from "./shared/createRowActions"; // ✅ Using shared actions
 import { TextCell } from "./shared/tableCells";
 import { StockReportItem } from "./data";
 import { ExportColumn } from "./shared/export";
 
 // ✅ Using the shared createRowActions
-const RowActions = createRowActions<StockReportItem>("item request");
+// const RowActions = createRowActions<StockReportItem>("item request");
 
 function formatDateDDMMYYYY(value: string): string {
   const parsed = new Date(value);
@@ -57,12 +57,12 @@ export const columns: ColumnDef<StockReportItem>[] = [
     header: "Issue ID",
     cell: TextCell,
   },
-  {
-    id: "actions",
-    header: "Actions",
-    cell: RowActions, // ✅ Using the shared action cell
-    enableSorting: false,
-  },
+  // {
+  //   id: "actions",
+  //   header: "Actions",
+  //   cell: RowActions, // ✅ Using the shared action cell
+  //   enableSorting: false,
+  // },
 ];
 
 export const exportColumns: ExportColumn<StockReportItem>[] = [

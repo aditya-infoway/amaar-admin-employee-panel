@@ -102,7 +102,7 @@ export default function JobCardItemRequestDetailPage() {
     let mounted = true;
     (async () => {
       try {
-        const res = await Get("storemanager/partsissue/list", {}, false);
+    const res = await Get("storemanager/partsissue/list", { pendingOnly: 1 }, false);
         if (!mounted) return;
         if (res.data?.success) {
           const list: OpenRequest[] = res.data.data || [];

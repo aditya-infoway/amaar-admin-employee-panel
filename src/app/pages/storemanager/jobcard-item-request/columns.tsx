@@ -4,12 +4,12 @@ import {
   SelectCell,
   SelectHeader,
 } from "@/components/shared/table/SelectCheckbox";
-import { createRowActions } from "./shared/createRowActions";
+// import { createRowActions } from "./shared/createRowActions";
 import { TextCell } from "./shared/tableCells";
 import { JobCardRequestItem } from "./data";
 import { ExportColumn } from "./shared/export";
 
-const RowActions = createRowActions<JobCardRequestItem>("jobcard item request");
+// const RowActions = createRowActions<JobCardRequestItem>("jobcard item request");
 
 function formatDateDDMMYYYY(value: string): string {
   const parsed = new Date(value);
@@ -30,7 +30,7 @@ export const columns: ColumnDef<JobCardRequestItem>[] = [
   { id: "requesterName", accessorKey: "requesterName", header: "Requested By", cell: TextCell },
   { id: "jobCardNo", accessorKey: "jobCardNo", header: "Job Card No", cell: TextCell },
   { id: "issueNo", accessorKey: "issueNo", header: "Issue No", cell: TextCell },
-  { id: "actions", header: "Actions", cell: RowActions, enableSorting: false },
+  // { id: "actions", header: "Actions", cell: RowActions, enableSorting: false },
 ];
 
 export const exportColumns: ExportColumn<JobCardRequestItem>[] = [

@@ -19,7 +19,7 @@ export const mapApiStockReportItemToStockReportItem = (
   date: item.date ?? item.created ?? "",
   contractorName: item.contractorName ?? "",
   workOrderId: item.workOrderId ?? "",
-  issueId: item.issueId ?? String(item.itemRequestId ?? ""), // ✅ Added mapping
+issueId: item.requestNo ?? item.issueNo ?? String(item.itemRequestId ?? item.id ?? ""),
   categoryName: item.categoryName ?? "",
   groupName: item.groupName ?? "",
   taxSlab: item.taxSlab ?? "0",
