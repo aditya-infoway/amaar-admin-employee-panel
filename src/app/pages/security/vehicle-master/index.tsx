@@ -177,8 +177,11 @@ export default function VehicleEntryListPage() {
       } else {
         toasterrormsg(response.data?.message || "Failed to mark vehicle exit.");
       }
-    } catch (error) {
-      toasterrormsg("Something went wrong while marking vehicle exit.");
+       } catch (error: any) {
+      toasterrormsg(
+        error?.response?.data?.message ||
+          "Something went wrong while marking vehicle exit.",
+      );
     }
   };
 
